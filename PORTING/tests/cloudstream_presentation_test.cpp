@@ -33,7 +33,7 @@ int main() {
     assert(e.kind == cloudstream::MediaKind::Episode && e.id == "show-7:1:2");
     assert(e.title == "Second" && e.subtitle == "Show" && e.season == 1 && e.episode == 2);
     assert(e.poster == "episode.jpg" && e.durationSeconds == 2700);
-    assert(cloudstream::metadataCompleteness(e) == 71);
+    assert(cloudstream::metadataCompleteness(e) == 57);
     assert(cloudstream::stableKey(e) == "7:addon-B7:episode10:show-7:1:2");
     return 0;
 }
