@@ -64,4 +64,4 @@ PS4-IPTV is GPL-3.0 according to its upstream repository. Before importing or mo
 
 ## Build status
 
-No CloudStream/V7-derived PKG has been built or tested yet. A branch and this integration plan are not a build environment by themselves. A reproducible build requires the native source, dependency inputs, OpenOrbis toolchain setup, packaging metadata, and a passing CI run. Hardware validation remains a separate step.
+The V7 source is now pinned as a Git submodule and a CI source-audit workflow verifies the exact upstream revision, GPL notices, native player files and Stremio provider boundary. This is source integration, not yet a compiled Tim PKG. The upstream V7 CMake build still requires its pPlay reference tree, FFmpeg-with-TLS build, OpenOrbis toolchain and packaging dependencies. No CloudStream/V7-derived PKG has been produced or tested. Hardware validation remains a separate step.
