@@ -5,7 +5,7 @@
 
 #include <string>
 #include <vector>
-#include "models.h"
+#include "iptv/models.h"
 
 namespace cloudstream {
 
@@ -51,7 +51,6 @@ inline MediaCard movieCard(const std::string &sourceId, const iptv::Movie &movie
         card.cast = details->cast;
         card.director = details->director;
         card.releaseDate = details->releaseDate;
-        if (details->year > 0) card.year = details->year;
         if (details->rating > 0) card.rating = details->rating;
         card.durationSeconds = details->durationSeconds;
     }
