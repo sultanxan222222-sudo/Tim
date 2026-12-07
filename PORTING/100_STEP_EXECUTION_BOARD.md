@@ -10,7 +10,7 @@ This is a sequenced work board, not a claim that all 100 tasks are already compl
 - [x] 05 Audit native player and Stremio parser entry points.
 - [x] 06 Add source-pin CI validation.
 - [x] 07 Add host-test CI workflow.
-- [ ] 08 Make host tests pass on a clean runner.
+- [x] 08 Make host tests pass on a clean runner.
 - [ ] 09 Provision Linux OpenOrbis toolchain in CI.
 - [ ] 10 Reproduce upstream PS4 PKG build.
 - [ ] 11 Validate PKG metadata and content ID.
@@ -24,10 +24,10 @@ This is a sequenced work board, not a claim that all 100 tasks are already compl
 - [x] 17 Map V7 movie metadata into cards.
 - [x] 18 Map V7 series metadata into cards.
 - [x] 19 Map season episodes into cards.
-- [ ] 20 Add stable source + media identity keys.
+- [x] 20 Add stable source + media identity keys.
 - [ ] 21 Add poster/backdrop fallback policy.
 - [ ] 22 Add title/year normalization rules.
-- [ ] 23 Add metadata completeness scoring.
+- [x] 23 Add metadata completeness scoring.
 - [ ] 24 Add provider/category grouping model.
 - [ ] 25 Add catalog pagination state.
 - [ ] 26 Add search query state and debounce policy.
@@ -115,4 +115,4 @@ This is a sequenced work board, not a claim that all 100 tasks are already compl
 - [ ] 100 Publish tested PKG, source revision, checksum and limitations report.
 
 ## Current truth
-The V7 source pin, source audit and initial presentation mapping layer are in place. The first Windows host-test attempt failed because the pPlay reference build was called before toolchain setup and the MSVC command line exceeded its limit. The corrected Linux workflow now uses V7's native Linux host-test script and separately compiles the new mapping tests. Its result must be checked before calling tests green. No final PS4 PKG exists yet.
+The V7 source pin and source audit pass. The corrected Linux host-test workflow passed on a clean Ubuntu 24.04 runner at commit b18bf288: V7 native host suites and CloudStream presentation mapping tests are green. The presentation layer now includes source-scoped stable identity keys and metadata completeness scoring. This is host-side validation only; no final PS4 PKG exists yet.
