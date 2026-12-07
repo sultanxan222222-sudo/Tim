@@ -178,32 +178,40 @@ jobs:
             https://github.com/maxton/LibOrbisPkg/releases/download/v0.2/PkgTool.Core-linux-x64-0.2.231.zip \
             -o "$PKGTOOL_ZIP"
           test "$(stat -c%s "$PKGTOOL_ZIP")" -eq 30144191
-          sha256sum "$PKGTOOL_ZIP" | tee "$PKGTOOL_ZIP.sha256"
+          printf '%s  %s\n' "ac897d06a0c90256f4297712cb503eb29173fbc6d7f8a936ff476c4b72e5f36e" "$PKGTOOL_ZIP" | sha256sum --check -
           python3 - "$PKGTOOL_ZIP" "$HOST" <<'PY'
           import pathlib, shutil, sys, zipfile
           archive, destination = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+          destination.mkdir(parents=True, exist_ok=True)
           with zipfile.ZipFile(archive) as zf:
               entries = [item for item in zf.infolist() if not item.is_dir()]
-              matches = [item for item in entries if pathlib.PurePosixPath(item.filename).name == "PkgTool.Core"]
+              matches = [
+                  item for item in entries
+                  if pathlib.PurePosixPath(item.filename.replace("\\", "/")).name == "PkgTool.Core"
+              ]
               if len(matches) != 1:
                   raise SystemExit(f"expected one Linux PkgTool.Core executable, found {[x.filename for x in matches]}")
-              prefix = matches[0].filename.rsplit("/", 1)[0]
-              prefix = prefix + "/" if prefix else ""
-              copied = 0
+              executable = matches[0]
+              with zf.open(executable) as src, (destination / "PkgTool.Core").open("wb") as dst:
+                  shutil.copyfileobj(src, dst)
+              parent = pathlib.PurePosixPath(executable.filename.replace("\\", "/")).parent
+              sidecars = 0
               for item in entries:
-                  if not item.filename.startswith(prefix):
+                  normalized = item.filename.replace("\\", "/")
+                  if pathlib.PurePosixPath(normalized).parent != parent or item is executable:
                       continue
-                  relative = item.filename[len(prefix):]
-                  target = destination / relative
-                  target.parent.mkdir(parents=True, exist_ok=True)
-                  with zf.open(item) as src, target.open("wb") as dst:
+                  name = pathlib.PurePosixPath(normalized).name
+                  if not name or name == "PkgTool.Core":
+                      continue
+                  with zf.open(item) as src, (destination / name).open("wb") as dst:
                       shutil.copyfileobj(src, dst)
-                  copied += 1
+                  sidecars += 1
               if not (destination / "PkgTool.Core").is_file():
                   raise SystemExit("PkgTool.Core was not extracted to the host tool directory")
-              print(f"Extracted {copied} LibOrbisPkg Linux tool files")
+              print(f"Extracted PkgTool.Core and {sidecars} sibling runtime files")
           PY
           chmod +x "$HOST/PkgTool.Core"
+          "$HOST/PkgTool.Core" --help >/dev/null 2>&1 || true
 
           GP4_ZIP="$TC/downloads/create-gp4-bf8e66e.zip"
           curl -fsSL --retry 3 https://github.com/OpenOrbis/create-gp4/archive/bf8e66e9e9bdd92e41e1697893bc8098a151fa24.zip -o "$GP4_ZIP"
