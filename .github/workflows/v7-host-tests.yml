@@ -1,0 +1,48 @@
+name: V7 native host tests
+
+on:
+  push:
+    branches: [cloudstream-v7-ps4]
+    paths:
+      - "vendor/V7Player"
+      - ".gitmodules"
+      - ".github/workflows/v7-host-tests.yml"
+  pull_request:
+    paths:
+      - "vendor/V7Player"
+      - ".gitmodules"
+      - ".github/workflows/v7-host-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout Tim and pinned V7 source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify source pin and licenses
+        shell: pwsh
+        run: |
+          $expected = "a13ec48cd4a51e7569ea38d2ea9e4e36eb50e575"
+          $actual = git -C vendor/V7Player rev-parse HEAD
+          if ($actual -ne $expected) { throw "Unexpected V7 source revision: $actual" }
+          if (-not (Test-Path vendor/V7Player/LICENSE)) { throw "Missing upstream LICENSE" }
+          if (-not (Test-Path vendor/V7Player/NOTICE)) { throw "Missing upstream NOTICE" }
+
+      - name: Fetch pinned pPlay test dependency
+        shell: pwsh
+        run: |
+          & vendor/V7Player/scripts/build-pplay-reference.ps1
+          if ($LASTEXITCODE -ne 0) { throw "pPlay checkout failed" }
+
+      - name: Build and run native host tests
+        shell: pwsh
+        run: |
+          & vendor/V7Player/scripts/run-host-tests.ps1
+          if ($LASTEXITCODE -ne 0) { throw "V7 host tests failed" }
