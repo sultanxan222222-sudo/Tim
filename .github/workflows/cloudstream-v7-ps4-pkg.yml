@@ -213,14 +213,12 @@ jobs:
           chmod +x "$HOST/PkgTool.Core"
           "$HOST/PkgTool.Core" --help >/dev/null 2>&1 || true
 
-          GP4_ZIP="$TC/downloads/create-gp4-bf8e66e.zip"
-          curl -fsSL --retry 3 https://github.com/OpenOrbis/create-gp4/archive/bf8e66e9e9bdd92e41e1697893bc8098a151fa24.zip -o "$GP4_ZIP"
-          printf '%s  %s\n' "bf089a7c4c301fe93bc1908fd66d35367cd6ac4548dece60096ade3483a06bee" "$GP4_ZIP" > "$GP4_ZIP.sha256"
-          sha256sum --check "$GP4_ZIP.sha256"
-          mkdir -p "$TC/src/create-gp4"
-          unzip -q "$GP4_ZIP" -d "$TC/src/create-gp4"
-          GP4_DIR="$(find "$TC/src/create-gp4" -type d -path '*/cmd/create-gp4' -print -quit)"
-          test -n "$GP4_DIR"
+          GP4_REPO="$TC/src/create-gp4"
+          git clone --filter=blob:none https://github.com/OpenOrbis/create-gp4.git "$GP4_REPO"
+          git -C "$GP4_REPO" checkout --detach bf8e66e9e9bdd92e41e1697893bc8098a151fa24
+          test "$(git -C "$GP4_REPO" rev-parse HEAD)" = "bf8e66e9e9bdd92e41e1697893bc8098a151fa24"
+          GP4_DIR="$GP4_REPO/cmd/create-gp4"
+          test -s "$GP4_DIR/go.mod"
           (
             cd "$GP4_DIR"
             GOTOOLCHAIN=local GOFLAGS=-mod=mod go build -trimpath -o "$HOST/create-gp4" .
