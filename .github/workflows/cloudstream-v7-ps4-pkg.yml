@@ -273,6 +273,15 @@ jobs:
           cmake --build "$V7/build/pplay-ps4-linux" --parallel "$PS4_BUILD_JOBS"
           test -s "$V7/build/pplay-ps4-linux/pplay"
 
+      - name: Apply the tested CloudStream presentation mapping to the native TV catalog
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 PORTING/scripts/apply-v7-cloudstream-overlay.py --v7-dir "$V7_DIR"
+          git -C "$V7_DIR" diff --check
+          grep -q 'cloudstream::movieCard(a.session().profile.id, m)' "$V7_DIR/src/screens/browse_screen.cpp"
+          grep -q 'cloudstream::seriesCard(a.session().profile.id, s)' "$V7_DIR/src/screens/browse_screen.cpp"
+
       - name: Clean-build V7 and run the complete release verification
         shell: bash
         run: |
