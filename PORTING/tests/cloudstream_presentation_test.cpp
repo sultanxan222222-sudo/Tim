@@ -12,6 +12,10 @@ int main() {
     assert(m.kind == cloudstream::MediaKind::Movie && m.id == "movie-42");
     assert(m.sourceId == "addon-A" && m.title == "The Film" && m.poster == "poster.jpg");
     assert(m.overview == "A story." && m.backdrop == "wide.jpg" && m.durationSeconds == 7200);
+    assert(cloudstream::stableKey(m) == "7:addon-A5:movie8:movie-42");
+    assert(cloudstream::metadataCompleteness(m) == 100);
+    auto otherSource = cloudstream::movieCard("addon-B", movie, &mi);
+    assert(cloudstream::stableKey(otherSource) != cloudstream::stableKey(m));
 
     iptv::Series series;
     series.seriesId = "show-7"; series.name = "Show"; series.title = "Show";
@@ -29,5 +33,7 @@ int main() {
     assert(e.kind == cloudstream::MediaKind::Episode && e.id == "show-7:1:2");
     assert(e.title == "Second" && e.subtitle == "Show" && e.season == 1 && e.episode == 2);
     assert(e.poster == "episode.jpg" && e.durationSeconds == 2700);
+    assert(cloudstream::metadataCompleteness(e) == 71);
+    assert(cloudstream::stableKey(e) == "7:addon-B7:episode10:show-7:1:2");
     return 0;
 }
