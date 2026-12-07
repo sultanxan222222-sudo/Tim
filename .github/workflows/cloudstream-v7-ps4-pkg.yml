@@ -57,17 +57,29 @@ jobs:
             libarchive-tools pacman-package-manager makepkg
           df -h /
 
-      - name: Install LLVM 12.0.1 toolchain
+      - name: Install verified LLVM 12.0.1 release toolchain
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL https://apt.llvm.org/llvm.sh -o "$RUNNER_TEMP/llvm.sh"
-          chmod +x "$RUNNER_TEMP/llvm.sh"
-          sudo "$RUNNER_TEMP/llvm.sh" 12
-          sudo apt-get install -y clang-12 lld-12 llvm-12 llvm-12-tools
-          clang-12 --version
-          ld.lld-12 --version
-          llvm-ar-12 --version
+          V7="$GITHUB_WORKSPACE/$V7_DIR"
+          TC="$V7/toolchain"
+          mkdir -p "$TC/downloads" "$TC"
+          ARCHIVE="$TC/downloads/clang+llvm-12.0.1-x86_64-linux-gnu-ubuntu-16.04.tar.xz"
+          SIGNATURE="$ARCHIVE.sig"
+          URL="https://github.com/llvm/llvm-project/releases/download/llvmorg-12.0.1/clang%2Bllvm-12.0.1-x86_64-linux-gnu-ubuntu-16.04.tar.xz"
+          curl -fsSL --retry 3 https://releases.llvm.org/release-keys.asc -o "$TC/downloads/llvm-release-keys.asc"
+          gpg --batch --import "$TC/downloads/llvm-release-keys.asc"
+          curl -fsSL --retry 3 "$URL" -o "$ARCHIVE"
+          curl -fsSL --retry 3 "$URL.sig" -o "$SIGNATURE"
+          gpg --batch --verify "$SIGNATURE" "$ARCHIVE"
+          tar -xJf "$ARCHIVE" -C "$TC"
+          mv "$TC/clang+llvm-12.0.1-x86_64-linux-gnu-ubuntu-16.04" "$TC/llvm-12.0.1"
+          for tool in clang clang++ ld.lld llvm-ar llvm-ranlib llvm-strip llvm-nm llvm-objcopy; do
+            test -x "$TC/llvm-12.0.1/bin/$tool"
+          done
+          "$TC/llvm-12.0.1/bin/clang" --version
+          "$TC/llvm-12.0.1/bin/ld.lld" --version
+          "$TC/llvm-12.0.1/bin/llvm-ar" --version
 
       - name: Install pinned PacBrew PS4 sysroot and libraries
         shell: bash
@@ -97,7 +109,7 @@ jobs:
           TC="$V7/toolchain"
           mkdir -p "$TC/cmake/bin" "$TC/ninja" "$TC/nasm/usr/bin" \
                    "$TC/pacbrew/opt/pacbrew/ps4" "$TC/host-bin"
-          ln -sfn /usr/lib/llvm-12 "$TC/llvm-12.0.1"
+          test -x "$TC/llvm-12.0.1/bin/clang"
           ln -sfn /usr/bin/cmake "$TC/cmake/bin/cmake"
           ln -sfn /usr/bin/ninja "$TC/ninja/ninja"
           ln -sfn /usr/bin/nasm "$TC/nasm/usr/bin/nasm"
