@@ -32,6 +32,30 @@ struct MediaCard {
     int episode = 0;
 };
 
+// Length-prefixing prevents collisions when IDs contain separators.
+inline std::string stableKey(const MediaCard &card) {
+    const std::string kind = card.kind == MediaKind::Movie ? "movie" :
+                             card.kind == MediaKind::Series ? "series" : "episode";
+    const auto part = [](const std::string &value) {
+        return std::to_string(value.size()) + ":" + value;
+    };
+    return part(card.sourceId) + part(kind) + part(card.id);
+}
+
+// Seven equally weighted fields; callers can use this to rank sparse metadata
+// without inventing values or treating a missing rating as zero quality.
+inline int metadataCompleteness(const MediaCard &card) {
+    int present = 0;
+    if (!card.title.empty()) ++present;
+    if (!card.poster.empty()) ++present;
+    if (!card.overview.empty()) ++present;
+    if (card.year > 0) ++present;
+    if (!card.genres.empty()) ++present;
+    if (card.rating > 0.0f) ++present;
+    if (card.durationSeconds > 0) ++present;
+    return (present * 100) / 7;
+}
+
 inline MediaCard movieCard(const std::string &sourceId, const iptv::Movie &movie,
                            const iptv::MovieInfo *details = nullptr) {
     MediaCard card;
