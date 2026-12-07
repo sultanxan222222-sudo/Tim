@@ -1,0 +1,56 @@
+name: V7 source integration audit
+
+on:
+  push:
+    branches: [cloudstream-v7-ps4]
+    paths:
+      - ".gitmodules"
+      - "vendor/V7Player"
+      - "PORTING/**"
+      - ".github/workflows/v7-source-audit.yml"
+  pull_request:
+    paths:
+      - ".gitmodules"
+      - "vendor/V7Player"
+      - "PORTING/**"
+      - ".github/workflows/v7-source-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Tim and pinned V7 source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify the pinned upstream project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f vendor/V7Player/CMakeLists.txt
+          test -f vendor/V7Player/LICENSE
+          test -f vendor/V7Player/NOTICE
+          test -f vendor/V7Player/src/player/playback.cpp
+          test -f vendor/V7Player/src/iptv/stremio.cpp
+          test -f vendor/V7Player/src/app/stremio_service.cpp
+          test -f vendor/V7Player/src/main.cpp
+          actual="$(git -C vendor/V7Player rev-parse HEAD)"
+          expected="a13ec48cd4a51e7569ea38d2ea9e4e36eb50e575"
+          test "$actual" = "$expected"
+          echo "V7 source pin verified: $actual"
+
+      - name: Verify native playback and provider boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q "find_package(MPV REQUIRED)" vendor/V7Player/CMakeLists.txt
+          grep -q "FFMPEG" vendor/V7Player/CMakeLists.txt
+          grep -q "parseManifest" vendor/V7Player/src/iptv/stremio.h
+          grep -q "parseStreams" vendor/V7Player/src/iptv/stremio.h
+          grep -q "CancelToken resolve" vendor/V7Player/src/app/stremio_service.h
+          echo "Native player and Stremio adapter sources are present."
