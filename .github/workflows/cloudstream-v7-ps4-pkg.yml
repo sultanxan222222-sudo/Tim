@@ -70,7 +70,14 @@ jobs:
           curl -fsSL --retry 3 "$URL.sig" -o "$SIGNATURE"
           gpg --batch --verify "$SIGNATURE" "$ARCHIVE"
           tar -xJf "$ARCHIVE" -C "$TC"
-          mv "$TC/clang+llvm-12.0.1-x86_64-linux-gnu-ubuntu-16.04" "$TC/llvm-12.0.1"
+          # Release archives can change their top-level directory naming; locate the compiler
+          # from the signed archive rather than assuming a specific packaging directory name.
+          CLANG_BIN="$(find "$TC" -mindepth 2 -maxdepth 6 -path '*/bin/clang' -print -quit)"
+          test -n "$CLANG_BIN"
+          LLVM_ROOT="${CLANG_BIN%/bin/clang}"
+          test -x "$LLVM_ROOT/bin/ld.lld"
+          rm -rf "$TC/llvm-12.0.1"
+          mv "$LLVM_ROOT" "$TC/llvm-12.0.1"
           for tool in clang clang++ ld.lld llvm-ar llvm-ranlib llvm-strip llvm-nm llvm-objcopy; do
             test -x "$TC/llvm-12.0.1/bin/$tool"
           done
