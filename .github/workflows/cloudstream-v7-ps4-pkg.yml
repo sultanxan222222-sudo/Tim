@@ -157,7 +157,11 @@ jobs:
           import pathlib, sys, tarfile
           archive, destination = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
           with tarfile.open(archive, "r:gz") as tf:
-              members = [m for m in tf.getmembers() if m.isfile() and m.name.endswith("/bin/linux/create-fself")]
+              members = [
+                  m for m in tf.getmembers()
+                  if m.isfile() and m.name.replace("\\", "/").strip("/").split("/")[-3:]
+                  == ["bin", "linux", "create-fself"]
+              ]
               if len(members) != 1:
                   raise SystemExit(f"expected exactly one Linux create-fself, found {len(members)}")
               source = tf.extractfile(members[0])
