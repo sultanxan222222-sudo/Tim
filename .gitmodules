@@ -1,0 +1,3 @@
+[submodule "vendor/V7Player"]
+	path = vendor/V7Player
+	url = https://github.com/realityofai32-stack/PS4-IPTV.git
