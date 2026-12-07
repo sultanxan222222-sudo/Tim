@@ -11,7 +11,7 @@ This branch is the dedicated working line for the PS4 media-player project in th
 
 The current `main` branch is a browser-based PS4 game catalog prototype. Its root `index.html` contains the UI and styling; the README explicitly says it is not a native PS4 PKG. It does not currently contain the V7 native player source tree, CloudStream source tree, or a confirmed native PS4 build system.
 
-This branch does not pretend that the web prototype is already a native application. The existing game-catalog behavior should be preserved only if it remains useful to the media project; do not overwrite or delete the current baseline.
+The web prototype remains untouched on `main`. This isolated branch now contains the pinned native V7 source as a submodule, the CloudStream-inspired presentation model and its host tests, plus a native browsing overlay that is applied only during the reproducible PS4 build.
 
 ## Upstream projects
 
@@ -52,23 +52,29 @@ PS4-IPTV is GPL-3.0 according to its upstream repository. Before importing or mo
 
 - [x] Create isolated development branch without changing `main`.
 - [x] Record current repository baseline and honest platform status.
-- [ ] Import or vendor the V7 native source and required licenses into this repository.
-- [ ] Audit dependencies, build scripts, assets and PS4 toolchain compatibility.
-- [ ] Establish a reproducible native PS4 baseline build before feature changes.
-- [ ] Replace/adapt the web prototype entry point with the native application target while preserving useful UI assets.
-- [ ] Map CloudStream catalog/provider concepts to native models.
-- [ ] Implement native provider adapters and legal source configuration.
-- [ ] Integrate search, catalog, details, favorites, history and settings.
-- [ ] Add CI build and PKG validation.
-- [ ] Test installation and playback on PS4 Pro / GoldHEN 13.02.
+- [x] Pin the V7 native source and preserve its required licenses in the isolated branch.
+- [x] Audit the upstream source boundary, native build scripts and dependencies.
+- [ ] Complete the reproducible Release build and validate the generated PS4 PKG.
+- [x] Keep the old web prototype and `main` branch untouched.
+- [x] Map V7 movie, series and episode data into source-scoped CloudStream presentation cards.
+- [ ] Expand native provider adapters beyond the existing V7/Stremio protocol subset.
+- [ ] Integrate further CloudStream presentation details, search, favorites and history without breaking V7 playback.
+- [x] Add CI build, source audit and host-test workflows; the PS4 PKG workflow is being hardened.
+- [ ] Install and test the resulting package on PS4 Pro / GoldHEN 13.02.
 
 ## Build status
 
-The V7 source is now pinned as a Git submodule and a CI source-audit workflow verifies the exact upstream revision, GPL notices, native player files and Stremio provider boundary. This is source integration, not yet a compiled Tim PKG. The upstream V7 CMake build still requires its pPlay reference tree, FFmpeg-with-TLS build, OpenOrbis toolchain and packaging dependencies. No CloudStream/V7-derived PKG has been produced or tested. Hardware validation remains a separate step.
+The following work is verified:
+- The V7 native PS4 player is pinned as a submodule at `a13ec48cd4a51e7569ea38d2ea9e4e36eb50e575`; GPL-3.0 and NOTICE are retained.
+- Source-integration audit passes.
+- V7 host test suites and the CloudStream presentation mapping tests pass on clean Linux runners (344,103 V7 checks plus the mapping tests).
+- A deterministic overlay now maps V7 Movies and Series browsing titles, posters and metadata through the CloudStream presentation model while preserving the original provider IDs and playback flow.
+
+A native PS4 PKG workflow provisions LLVM 12, the hash-pinned PacBrew sysroot, OpenOrbis packaging tools, pPlay, and the FFmpeg HTTPS/TLS build. Its current attempts have reached toolchain setup, with failures being corrected at the exact failing step. **No custom Tim PKG has been produced yet.** The upstream V7 v0.5.0 release package is a separate baseline and is not being passed off as this project’s build. CI cannot perform the final hardware installation test; that remains for the PS4 Pro / GoldHEN 13.02 console.
 
 ## Reproducible PKG build pipeline
 
 A dedicated GitHub Actions workflow now builds the pinned native V7 project rather than the older web prototype:
 `.github/workflows/cloudstream-v7-ps4-pkg.yml`. It provisions the Linux OpenOrbis/PacBrew toolchain, LLVM 12, the pPlay reference target and FFmpeg TLS; then it runs the upstream Release verification, validates the generated PKG and uploads the installable `.pkg` with SHA-256 and build metadata.
 
-The first runner attempt stopped during Ubuntu dependency installation because `pkg-config` and `pkgconf` conflict on that image. The redundant `pkg-config` package was removed; the next workflow run must confirm the corrected environment and then expose any real toolchain or compile errors. **No project PKG has been produced yet.** The upstream V7 v0.5.0 release package is a separate baseline and is not being represented as a custom CloudStream build.
+The workflow now gets through Ubuntu prerequisites, signed LLVM setup and hash-verified PacBrew sysroot installation. The remaining pipeline currently builds the OpenOrbis package tools, pPlay reference, TLS-enabled FFmpeg and the V7 Release PKG; each failing step is being corrected and re-run. **No project PKG has been produced yet.** The upstream V7 v0.5.0 release package is a separate baseline and is not being represented as a custom CloudStream build.
