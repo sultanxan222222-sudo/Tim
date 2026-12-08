@@ -119,7 +119,7 @@ def apply(v7: pathlib.Path, root: pathlib.Path) -> None:
     # This removes the empty-source dead end; the user can still delete/edit the profile later.
     app_path = v7 / "src/app/app.cpp"
     app = app_path.read_text(encoding="utf-8")
-    app_anchor = "    profileStore.load(&warning);\\n"
+    app_anchor = "    profileStore.load(&warning);\n"
     app_seed = """    profileStore.load(&warning);
     // Seed only when no profile file has ever existed. If the user deletes this source later,
     // do not silently recreate it on every launch.
