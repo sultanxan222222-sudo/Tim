@@ -25,7 +25,7 @@ def apply_russian(v7: pathlib.Path) -> None:
     h = i18n_h.read_text(encoding="utf-8")
     h = h.replace("        Turkish\n", "        Turkish,\n        Russian\n")
     h = h.replace('    // settings.json value: "en" / "tr', '    // settings.json value: "en" / "tr" / "ru')
-    h = h.replace('    // the language\\'s own name for the Language setting: "English", "Türkçe"', '    // the language\\'s own name for the Language setting: "English", "Türkçe", "Русский"')
+    h = h.replace("    // the language's own name for the Language setting: \"English\", \"Türkçe\"", "    // the language's own name for the Language setting: \"English\", \"Türkçe\", \"Русский\"")
     i18n_h.write_text(h, encoding="utf-8")
 
     ru_entries = {
