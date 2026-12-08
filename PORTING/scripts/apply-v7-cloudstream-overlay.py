@@ -194,6 +194,18 @@ def apply_russian(v7: pathlib.Path) -> None:
                     'root["version"].asInt(1) >= 3 ? root["language"].asString("ru") : "ru"')
     settings_cpp.write_text(sc, encoding="utf-8")
 
+    settings_screen = v7 / "src/screens/settings_screens.cpp"
+    ss = settings_screen.read_text(encoding="utf-8")
+    ss = ss.replace(
+        'language.options = {i18n::nativeName(i18n::Language::English), i18n::nativeName(i18n::Language::Turkish)};',
+        'language.options = {i18n::nativeName(i18n::Language::English), i18n::nativeName(i18n::Language::Turkish), i18n::nativeName(i18n::Language::Russian)};'
+    )
+    ss = ss.replace('language.choice = [&s] { return s.language == "tr" ? 1 : 0; };',
+                    'language.choice = [&s] { return s.language == "tr" ? 1 : s.language == "ru" ? 2 : 0; };')
+    ss = ss.replace('const char *code = i == 1 ? "tr" : "en";',
+                    'const char *code = i == 1 ? "tr" : i == 2 ? "ru" : "en";')
+    settings_screen.write_text(ss, encoding="utf-8")
+
 
 def apply(v7: pathlib.Path, root: pathlib.Path) -> None:
     rev = subprocess.check_output(
