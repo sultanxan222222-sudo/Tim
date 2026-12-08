@@ -189,6 +189,9 @@ def apply_russian(v7: pathlib.Path) -> None:
     sc = sc.replace('s.language = lang == "tr" ? "tr" : "en";', 's.language = lang == "tr" || lang == "ru" ? lang : "en";')
     sc = sc.replace('std::string lang = root["version"].asInt(1) >= 2 ? root["language"].asString("en") : "en";',
                     'std::string lang = root["version"].asInt(1) >= 2 ? root["language"].asString("ru") : "ru";')
+    sc = sc.replace("const int FORMAT_VERSION = 2;", "const int FORMAT_VERSION = 3;")
+    sc = sc.replace('root["version"].asInt(1) >= 2 ? root["language"].asString("ru") : "ru"',
+                    'root["version"].asInt(1) >= 3 ? root["language"].asString("ru") : "ru"')
     settings_cpp.write_text(sc, encoding="utf-8")
 
 
