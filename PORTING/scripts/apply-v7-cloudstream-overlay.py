@@ -140,7 +140,7 @@ def apply(v7: pathlib.Path, root: pathlib.Path) -> None:
 """
     if "first-run public-domain catalog configured" not in app:
         app = replace_once(app, app_anchor, app_seed, "first-run public-domain catalog")
-        app_path.write_text(app, encoding="utf-8", newline="\\n")
+        app_path.write_text(app, encoding="utf-8")
 
     # Guard the overlay against accidental partial application on future upstream revisions.
     required = [
