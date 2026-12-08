@@ -115,6 +115,33 @@ def apply(v7: pathlib.Path, root: pathlib.Path) -> None:
             browse = replace_once(browse, old, new, label)
     browse_path.write_text(browse, encoding="utf-8", newline="\n")
 
+    # First launch: configure a free, lawful public-domain catalog automatically.
+    # This removes the empty-source dead end; the user can still delete/edit the profile later.
+    app_path = v7 / "src/app/app.cpp"
+    app = app_path.read_text(encoding="utf-8")
+    app_anchor = "    profileStore.load(&warning);\\n"
+    app_seed = """    profileStore.load(&warning);
+    // Seed only when no profile file has ever existed. If the user deletes this source later,
+    // do not silently recreate it on every launch.
+    if (profileStore.profiles().empty() && profileStore.loadedFormat() == 0) {
+        iptv::Profile builtIn;
+        builtIn.type = iptv::SourceType::Stremio;
+        builtIn.name = "Free Public-Domain Movies";
+        builtIn.playlistUrl = "https://archive-addon.onrender.com/manifest.json";
+        const std::string id = profileStore.upsert(builtIn, 0);
+        profileStore.setActive(id);
+        std::string saveError;
+        if (!profileStore.save(&saveError)) {
+            LOG_E("storage", "could not save built-in public-domain catalog: %s", saveError.c_str());
+        } else {
+            LOG_I("app", "first-run public-domain catalog configured");
+        }
+    }
+"""
+    if "first-run public-domain catalog configured" not in app:
+        app = replace_once(app, app_anchor, app_seed, "first-run public-domain catalog")
+        app_path.write_text(app, encoding="utf-8", newline="\\n")
+
     # Guard the overlay against accidental partial application on future upstream revisions.
     required = [
         "cloudstream::movieCard(a.session().profile.id, m)",
