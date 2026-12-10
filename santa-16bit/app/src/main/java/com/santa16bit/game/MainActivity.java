@@ -69,14 +69,14 @@ public class MainActivity extends Activity {
             if(invulnerable>0)invulnerable--;
             if(state==FLIGHT){
                 sx+=(targetX-sx)*.22f; sy+=(targetY-sy)*.22f;
-                if(frame%48==0) hazards.add(new Hazard(65+random.nextInt(670),-35,3.1f+random.nextFloat()*2.3f,random.nextInt(4),random.nextBoolean()));
+                if(frame%48==0) hazards.add(new Hazard(850,95+random.nextInt(265),3.1f+random.nextFloat()*2.3f,random.nextInt(4),random.nextBoolean()));
                 Iterator<Hazard> it=hazards.iterator();
                 while(it.hasNext()){
-                    Hazard h=it.next(); h.y+=h.speed;
+                    Hazard h=it.next(); h.x-=h.speed;
                     if(Math.abs(h.x-sx)<(h.type==0?38:29) && Math.abs(h.y-sy)<(h.type==0?36:27) && invulnerable==0){
                         it.remove(); hit(h.type,h.big); continue;
                     }
-                    if(h.y>490){it.remove();score+=10;}
+                    if(h.x < -55){it.remove();score+=10;}
                 }
                 if(score>=500){state=BOSS;hazards.clear();krampusHp=8;message="КРАМПУС НА КРЫШЕ!";messageTimer=100;}
             } else if(state==BOSS){
@@ -138,19 +138,146 @@ public class MainActivity extends Activity {
             for(int i=0;i<55;i++){float x=(i*97)%800,y=(i*53+frame)%440;rect(c,0xffd7efff,x,y,x+2,y+2);}
         }
         private void drawTopDown(Canvas c){
-            // Roof tiles move downward to create forward flight.
-            for(int i=0;i<9;i++){
-                float x=(i*139)%800, y=((i*71+frame*3)%540)-70;
-                rect(c,0xff334b66,x,y,x+104,y+74);rect(c,0xffdcecff,x,y,x+104,y+7);
-                rect(c,0xff182b43,x+12,y+19,x+92,y+65);
-            }
-            drawStars(c);
+            // Side-scrolling winter village: layered 16-bit scenery with painted-looking silhouettes.
+            drawWinterSky(c);
+            drawDistantVillage(c);
+            drawSnowyRoad(c);
+            drawNearHouses(c);
+            drawSnowfall(c);
             for(Hazard o:hazards)drawHazard(c,o);
-            drawSleigh(c,sx,sy);
-            if(braOnHead){drawBra(c,sx,sy-28,.58f,frame*.12f);}
+            drawFlyingSleigh(c,sx,sy);
+            if(braOnHead)drawBra(c,sx+5,sy-40,.58f,frame*.12f);
             hud(c);
-            if(messageTimer>0){rect(c,0xaa061326,90,55,710,105);label(c,message,105,86, message.length()>34?13:17,0xffffe18a);}
+            if(messageTimer>0){rect(c,0xaa061326,90,55,710,105);label(c,message,105,86,message.length()>34?13:17,0xffffe18a);}
             label(c,"DRAG TO STEER",315,435,13,0xffd9eaff);
+        }
+        private void drawWinterSky(Canvas c){
+            rect(c,0xff102b4b,0,0,800,450);
+            rect(c,0xff173958,0,0,800,190);
+            rect(c,0xff234b69,0,190,800,310);
+            // Moon glow and moon.
+            paint.setColor(0x334fe4ff);c.drawCircle(675,75,54,paint);
+            paint.setColor(0xfffff0c9);c.drawCircle(675,75,25,paint);
+            paint.setColor(0xff173958);c.drawCircle(686,66,22,paint);
+            for(int i=0;i<34;i++){
+                float x=(i*137+frame*.35f)%800, y=(i*67)%205;
+                rect(c,0xffd7ecff,x,y,x+2,y+2);
+            }
+        }
+        private void drawDistantVillage(Canvas c){
+            float scroll=(frame*1.0f)%260;
+            for(int i=-1;i<5;i++){
+                float x=i*260-scroll;
+                int wall=(i%2==0)?0xff365775:0xff405d78;
+                rect(c,wall,x,172,x+205,330);
+                // Roof silhouette with snow cap.
+                Path roof=new Path();roof.moveTo(x-15,178);roof.lineTo(x+85,105);roof.lineTo(x+220,178);roof.close();
+                paint.setColor(0xff203e5a);c.drawPath(roof,paint);
+                Path snow=new Path();snow.moveTo(x-15,174);snow.lineTo(x+85,101);snow.lineTo(x+220,174);
+                paint.setColor(0xffe8f5ff);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(7);c.drawPath(snow,paint);paint.setStyle(Paint.Style.FILL);
+                for(int w=0;w<3;w++)for(int h=0;h<2;h++){
+                    float wx=x+28+w*54, wy=205+h*54;
+                    rect(c,0xff182f49,wx,wy,wx+25,wy+34);
+                    rect(c,0xffffd98a,wx+3,wy+3,wx+22,wy+30);
+                    rect(c,0xfffff0bd,wx+10,wy+3,wx+13,wy+30);
+                }
+            }
+        }
+        private void drawSnowyRoad(Canvas c){
+            // Broad snowy street gives the scene depth beneath the flying sleigh.
+            rect(c,0xffa9c9dc,0,338,800,450);
+            Path road=new Path();road.moveTo(0,355);road.quadTo(380,322,800,356);road.lineTo(800,450);road.lineTo(0,450);road.close();
+            paint.setColor(0xffeaf5fc);c.drawPath(road,paint);
+            rect(c,0xffc4dbe8,0,395,800,450);
+            for(int i=0;i<13;i++){
+                float x=(i*83-frame*2.5f)%850;if(x<0)x+=850;
+                rect(c,0xffc1d8e8,x,370+(i%3)*19,x+25,372+(i%3)*19);
+            }
+        }
+        private void drawNearHouses(Canvas c){
+            float scroll=(frame*2.2f)%310;
+            for(int i=-1;i<4;i++){
+                float x=i*310-scroll;
+                int wall=(i%2==0)?0xff6c5264:0xff4d6579;
+                rect(c,wall,x,253,x+240,405);
+                rect(c,0xff263e59,x+12,278,x+228,405);
+                // Steep snow-loaded roof.
+                Path roof=new Path();roof.moveTo(x-18,265);roof.lineTo(x+104,194);roof.lineTo(x+258,265);roof.close();
+                paint.setColor(0xff314d68);c.drawPath(roof,paint);
+                Path cap=new Path();cap.moveTo(x-20,259);cap.lineTo(x+104,188);cap.lineTo(x+258,259);
+                paint.setColor(0xfff2f8ff);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(10);c.drawPath(cap,paint);paint.setStyle(Paint.Style.FILL);
+                // Warm windows.
+                for(int w=0;w<3;w++){
+                    float wx=x+32+w*65;
+                    rect(c,0xff172c43,wx,296,wx+37,355);
+                    rect(c,0xffffcf78,wx+4,300,wx+33,351);
+                    rect(c,0xfffff0b5,wx+17,300,wx+20,351);
+                    rect(c,0xfffff0b5,wx+4,324,wx+33,327);
+                }
+                // Colorful festive garland with glowing bulbs.
+                paint.setColor(0xffd5b56a);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3);
+                Path garland=new Path();garland.moveTo(x+5,270);garland.quadTo(x+120,307,x+235,270);c.drawPath(garland,paint);
+                paint.setStyle(Paint.Style.FILL);
+                int[] bulbs={0xffff5364,0xffffd45c,0xff6ce5c1,0xff7ac8ff,0xffd88cff};
+                for(int b=0;b<9;b++){
+                    float bx=x+12+b*27, by=279+(float)Math.sin(b*.55f)*10;
+                    paint.setColor(bulbs[b%bulbs.length]);c.drawCircle(bx,by,4.2f,paint);
+                    paint.setColor(0x66ffffff);c.drawCircle(bx-1,by-1,1.4f,paint);
+                }
+                // Chimney and a curling smoke puff.
+                rect(c,0xff8a5660,x+185,205,x+210,246);rect(c,0xfff2f8ff,x+181,201,x+214,208);
+                paint.setColor(0x99e8f5ff);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3);
+                Path smoke=new Path();smoke.moveTo(x+198,198);smoke.cubicTo(x+175,183,x+221,174,x+196,158);c.drawPath(smoke,paint);paint.setStyle(Paint.Style.FILL);
+            }
+        }
+        private void drawSnowfall(Canvas c){
+            for(int i=0;i<70;i++){
+                float x=(i*113+frame*(.7f+(i%3)*.25f))%800;
+                float y=(i*59+frame*(1.1f+(i%4)*.22f))%450;
+                paint.setColor(i%4==0?0xffe9f7ff:0xbbe4f3ff);
+                c.drawCircle(x,y,i%5==0?2.3f:1.3f,paint);
+            }
+        }
+        private void drawFlyingSleigh(Canvas c,float x,float y){
+            // Side view: all nine reindeer lead the sleigh, Santa is clearly visible.
+            float bob=(float)Math.sin(frame*.12f)*3f;
+            paint.setColor(0xffd7b77d);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.4f);
+            c.drawLine(x+5,y+8,x+20,y-5,paint);c.drawLine(x+20,y-5,x+70,y-5,paint);
+            c.drawLine(x+70,y-5,x+95,y+15,paint);paint.setStyle(Paint.Style.FILL);
+            for(int i=0;i<9;i++){
+                float rx=x+78+i*13, ry=y-10+(i%3)*5+bob;
+                float phase=frame*.24f+i*.7f;
+                float leg=(float)Math.sin(phase)*5;
+                // Side-on pixel deer body, head, antlers and four galloping legs.
+                rect(c,0xff8e542f,rx-8,ry-5,rx+9,ry+7);
+                rect(c,0xffc58a50,rx+4,ry-12,rx+13,ry-3);
+                rect(c,0xffffd69a,rx+10,ry-9,rx+14,ry-5);
+                rect(c,0xffe4c18c,rx+5,ry-20,rx+7,ry-11);
+                rect(c,0xffe4c18c,rx+7,ry-19,rx+13,ry-17);
+                rect(c,0xffe4c18c,rx+4,ry-16,rx+9,ry-14);
+                rect(c,0xff8e542f,rx-5,ry+5+leg,rx-2,ry+16+leg);
+                rect(c,0xff8e542f,rx+4,ry+5-leg,rx+7,ry+16-leg);
+                rect(c,0xff382b30,rx-5,ry+14+leg,rx-1,ry+17+leg);
+                rect(c,0xff382b30,rx+4,ry+14-leg,rx+8,ry+17-leg);
+                if(i==0){paint.setColor(0xffff354e);c.drawCircle(rx+14,ry-7,3.5f,paint);paint.setColor(0xffd7b77d);}
+            }
+            // Sleigh runners and curved golden body.
+            paint.setColor(0xffe5b84d);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);
+            Path runner=new Path();runner.moveTo(x-38,y+35+bob);runner.quadTo(x+10,y+47+bob,x+53,y+30+bob);c.drawPath(runner,paint);
+            paint.setStyle(Paint.Style.FILL);
+            rect(c,0xff9c273d,x-34,y-5+bob,x+37,y+29+bob);
+            rect(c,0xffffd05e,x-36,y+24+bob,x+48,y+29+bob);
+            rect(c,0xfff0c15a,x-29,y-10+bob,x+32,y-5+bob);
+            // Santa's face, white beard, red coat and wind-blown cap.
+            rect(c,0xffe0a16f,x-4,y-34+bob,x+24,y-12+bob);
+            rect(c,0xffffd4ad,x+8,y-34+bob,x+26,y-18+bob);
+            rect(c,0xfff5f2e9,x-2,y-21+bob,x+25,y-7+bob);
+            rect(c,0xffd51e38,x-13,y-15+bob,x+15,y+12+bob);
+            rect(c,0xfff5f2e9,x-16,y+7+bob,x+18,y+13+bob);
+            drawSantaHat(c,x+8,y-33+bob,frame*.19f);
+            // A gold harness line visually connects the team to the sleigh.
+            paint.setColor(0xffffd36b);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);
+            c.drawLine(x+32,y+3+bob,x+75,y-7+bob,paint);paint.setStyle(Paint.Style.FILL);
         }
         private void drawHazard(Canvas c,Hazard o){
             if(o.type==0){
