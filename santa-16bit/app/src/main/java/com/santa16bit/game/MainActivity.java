@@ -239,45 +239,141 @@ public class MainActivity extends Activity {
             }
         }
         private void drawFlyingSleigh(Canvas c,float x,float y){
-            // Side view: all nine reindeer lead the sleigh, Santa is clearly visible.
-            float bob=(float)Math.sin(frame*.12f)*3f;
-            paint.setColor(0xffd7b77d);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.4f);
-            c.drawLine(x+5,y+8,x+20,y-5,paint);c.drawLine(x+20,y-5,x+70,y-5,paint);
-            c.drawLine(x+70,y-5,x+95,y+15,paint);paint.setStyle(Paint.Style.FILL);
-            for(int i=0;i<9;i++){
-                float rx=x+78+i*13, ry=y-10+(i%3)*5+bob;
-                float phase=frame*.24f+i*.7f;
-                float leg=(float)Math.sin(phase)*5;
-                // Side-on pixel deer body, head, antlers and four galloping legs.
-                rect(c,0xff8e542f,rx-8,ry-5,rx+9,ry+7);
-                rect(c,0xffc58a50,rx+4,ry-12,rx+13,ry-3);
-                rect(c,0xffffd69a,rx+10,ry-9,rx+14,ry-5);
-                rect(c,0xffe4c18c,rx+5,ry-20,rx+7,ry-11);
-                rect(c,0xffe4c18c,rx+7,ry-19,rx+13,ry-17);
-                rect(c,0xffe4c18c,rx+4,ry-16,rx+9,ry-14);
-                rect(c,0xff8e542f,rx-5,ry+5+leg,rx-2,ry+16+leg);
-                rect(c,0xff8e542f,rx+4,ry+5-leg,rx+7,ry+16-leg);
-                rect(c,0xff382b30,rx-5,ry+14+leg,rx-1,ry+17+leg);
-                rect(c,0xff382b30,rx+4,ry+14-leg,rx+8,ry+17-leg);
-                if(i==0){paint.setColor(0xffff354e);c.drawCircle(rx+14,ry-7,3.5f,paint);paint.setColor(0xffd7b77d);}
-            }
-            // Sleigh runners and curved golden body.
-            paint.setColor(0xffe5b84d);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);
-            Path runner=new Path();runner.moveTo(x-38,y+35+bob);runner.quadTo(x+10,y+47+bob,x+53,y+30+bob);c.drawPath(runner,paint);
+            // A readable side-view team: nine individually animated reindeer in a 3x3 flying formation.
+            float bob=(float)Math.sin(frame*.10f)*3.5f;
+            float wind=(float)Math.sin(frame*.08f)*2.5f;
+            // Harness lines are drawn first so the animals remain clearly readable.
+            paint.setColor(0xffffd36b);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.2f);
+            c.drawLine(x+10,y+7+bob,x+92,y-10+bob,paint);
+            c.drawLine(x+10,y+17+bob,x+92,y+24+bob,paint);
+            c.drawLine(x+92,y-10+bob,x+215,y-10+bob,paint);
+            c.drawLine(x+92,y+24+bob,x+215,y+24+bob,paint);
             paint.setStyle(Paint.Style.FILL);
-            rect(c,0xff9c273d,x-34,y-5+bob,x+37,y+29+bob);
-            rect(c,0xffffd05e,x-36,y+24+bob,x+48,y+29+bob);
-            rect(c,0xfff0c15a,x-29,y-10+bob,x+32,y-5+bob);
-            // Santa's face, white beard, red coat and wind-blown cap.
-            rect(c,0xffe0a16f,x-4,y-34+bob,x+24,y-12+bob);
-            rect(c,0xffffd4ad,x+8,y-34+bob,x+26,y-18+bob);
-            rect(c,0xfff5f2e9,x-2,y-21+bob,x+25,y-7+bob);
-            rect(c,0xffd51e38,x-13,y-15+bob,x+15,y+12+bob);
-            rect(c,0xfff5f2e9,x-16,y+7+bob,x+18,y+13+bob);
-            drawSantaHat(c,x+8,y-33+bob,frame*.19f);
-            // A gold harness line visually connects the team to the sleigh.
-            paint.setColor(0xffffd36b);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2);
-            c.drawLine(x+32,y+3+bob,x+75,y-7+bob,paint);paint.setStyle(Paint.Style.FILL);
+            // Back row first, then middle and front row. Rudolph leads at the very front.
+            for(int row=2;row>=0;row--){
+                for(int col=2;col>=0;col--){
+                    int index=row*3+col;
+                    float dx=x+100+col*43+(row%2)*12;
+                    float dy=y-30+row*28+bob+(float)Math.sin(frame*.10f+index*.55f)*2.4f;
+                    drawSideReindeer(c,dx,dy,frame*.24f+index*.67f,index==8);
+                }
+            }
+            // Sleigh runners and polished golden trim.
+            paint.setColor(0xffe8bd58);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);
+            Path runner=new Path();runner.moveTo(x-73,y+35+bob);runner.quadTo(x-20,y+51+bob,x+34,y+31+bob);
+            c.drawPath(runner,paint);paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xfff7d77d);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.5f);
+            c.drawLine(x-65,y+37+bob,x+25,y+37+bob,paint);paint.setStyle(Paint.Style.FILL);
+            // Sleigh seat and high curved back.
+            Path sleigh=new Path();sleigh.moveTo(x-65,y-7+bob);sleigh.quadTo(x-83,y-30+bob,x-54,y-43+bob);
+            sleigh.lineTo(x-42,y-15+bob);sleigh.lineTo(x+27,y-15+bob);sleigh.lineTo(x+38,y+22+bob);
+            sleigh.quadTo(x+3,y+34+bob,x-52,y+23+bob);sleigh.close();
+            paint.setColor(0xffa51f39);c.drawPath(sleigh,paint);
+            paint.setColor(0xffe7b54c);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3);c.drawPath(sleigh,paint);paint.setStyle(Paint.Style.FILL);
+            rect(c,0xffd52c46,x-46,y-12+bob,x+24,y+20+bob);
+            rect(c,0xffffd66c,x-49,y+17+bob,x+31,y+22+bob);
+            // Santa's full figure: red coat, black belt, gloves, boots and detailed expressive face.
+            float sx=x-12, headY=y-42+bob;
+            rect(c,0xfff1c7a0,sx-13,y-35+bob,sx+17,y-8+bob);
+            rect(c,0xffd52b43,sx-25,y-12+bob,sx+24,y+23+bob);
+            rect(c,0xfff4e9df,sx-26,y+17+bob,sx+25,y+25+bob);
+            rect(c,0xff4b2930,sx-24,y+5+bob,sx+24,y+11+bob);
+            rect(c,0xffffd45e,sx-3,y+5+bob,sx+5,y+11+bob);
+            // Arms and mittens move gently as Santa holds the reins.
+            float arm=(float)Math.sin(frame*.15f)*3f;
+            paint.setColor(0xffd52b43);paint.setStrokeWidth(8);paint.setStrokeCap(Paint.Cap.ROUND);
+            c.drawLine(sx-17,y-4+bob,sx-31,y+5+bob+arm,paint);
+            c.drawLine(sx+16,y-4+bob,sx+29,y-1+bob-arm,paint);
+            paint.setColor(0xffffd0a0);paint.setStrokeWidth(7);
+            c.drawLine(sx-31,y+5+bob+arm,sx-36,y+3+bob+arm,paint);
+            c.drawLine(sx+29,y-1+bob-arm,sx+35,y-5+bob-arm,paint);
+            paint.setStrokeCap(Paint.Cap.BUTT);
+            drawSantaFace(c,sx+2,headY,frame);
+            drawSantaHat(c,sx+2,headY-8,frame*.19f+wind*.05f);
+        }
+        private void drawSideReindeer(Canvas c,float x,float y,float phase,boolean rudolph){
+            float gallop=(float)Math.sin(phase);
+            float tuck=(float)Math.cos(phase);
+            int coat=rudolph?0xff9a542e:0xff87502f;
+            int highlight=rudolph?0xffd18a4d:0xffbd8050;
+            // Torso, shoulder, rump and neck, with a light winter sheen.
+            paint.setColor(coat);paint.setStyle(Paint.Style.FILL);
+            c.drawOval(x-17,y-7,x+15,y+10,paint);
+            rect(c,highlight,x-12,y-6,x+7,y-2);
+            Path neck=new Path();neck.moveTo(x+7,y-5);neck.quadTo(x+12,y-17,x+20,y-17);
+            neck.quadTo(x+26,y-14,x+22,y-5);neck.lineTo(x+14,y+3);neck.close();
+            paint.setColor(coat);c.drawPath(neck,paint);
+            // Head and muzzle.
+            c.drawOval(x+14,y-22,x+31,y-8,paint);
+            paint.setColor(0xffe8bd91);c.drawOval(x+25,y-16,x+34,y-9,paint);
+            paint.setColor(0xff241c20);c.drawCircle(x+28,y-14,1.5f,paint);
+            paint.setColor(0xffffffff);c.drawCircle(x+22,y-18,2.2f,paint);
+            paint.setColor(0xff241c20);c.drawCircle(x+22.8f,y-18,1.1f,paint);
+            // Ears and branching antlers.
+            paint.setColor(0xff9a603d);
+            Path ear=new Path();ear.moveTo(x+15,y-18);ear.lineTo(x+8,y-25);ear.lineTo(x+19,y-21);ear.close();c.drawPath(ear,paint);
+            paint.setColor(0xffe6d1a5);paint.setStrokeWidth(2.4f);paint.setStrokeCap(Paint.Cap.ROUND);
+            c.drawLine(x+18,y-21,x+15,y-31,paint);c.drawLine(x+15,y-27,x+10,y-31,paint);
+            c.drawLine(x+15,y-27,x+19,y-30,paint);
+            c.drawLine(x+24,y-21,x+27,y-31,paint);c.drawLine(x+27,y-27,x+23,y-31,paint);
+            c.drawLine(x+27,y-27,x+32,y-30,paint);paint.setStrokeCap(Paint.Cap.BUTT);
+            // Four articulated legs: upper/lower segments, visible knees and hooves.
+            drawDeerLeg(c,x-11,y+4,phase,0,coat);
+            drawDeerLeg(c,x+7,y+4,phase,1,coat);
+            drawDeerLeg(c,x-5,y+6,phase+1.8f,2,coat);
+            drawDeerLeg(c,x+12,y+5,phase+1.8f,3,coat);
+            // Tail flick.
+            paint.setColor(0xffe8d6b8);c.drawOval(x-22,y-5-tuck,x-15,y+1-tuck,paint);
+            if(rudolph){
+                paint.setColor(0xffff334e);c.drawCircle(x+33,y-12,3.8f,paint);
+                paint.setColor(0xffffb4bd);c.drawCircle(x+32,y-13,1.3f,paint);
+            }
+        }
+        private void drawDeerLeg(Canvas c,float hipX,float hipY,float phase,int leg,int color){
+            float p=phase+(leg%2==0?0:(float)Math.PI);
+            float swing=(float)Math.sin(p)*5.2f;
+            float kneeX=hipX+swing*.55f;
+            float kneeY=hipY+9+(float)Math.cos(p)*2.2f;
+            float hoofX=hipX+swing;
+            float hoofY=hipY+19+(float)Math.sin(p+1.1f)*3.2f;
+            paint.setColor(color);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3.4f);paint.setStrokeCap(Paint.Cap.ROUND);
+            c.drawLine(hipX,hipY,kneeX,kneeY,paint);
+            c.drawLine(kneeX,kneeY,hoofX,hoofY,paint);
+            paint.setStyle(Paint.Style.FILL);paint.setColor(0xffd49a66);c.drawCircle(kneeX,kneeY,2.2f,paint);
+            paint.setColor(0xff35252a);c.drawOval(hoofX-3,hoofY-1,hoofX+3,hoofY+3,paint);
+            paint.setStrokeCap(Paint.Cap.BUTT);
+        }
+        private void drawSantaFace(Canvas c,float x,float y,float tick){
+            // Warm, expressive face with blinking eyes, nose, cheeks, moustache and layered beard.
+            paint.setColor(0xffffd2aa);c.drawOval(x-15,y-18,x+15,y+16,paint);
+            paint.setColor(0xffeaa77f);c.drawOval(x-15,y-4,x-9,y+5,paint);c.drawOval(x+9,y-4,x+15,y+5,paint);
+            // Eyes blink for two frames every few seconds.
+            boolean blink=((int)tick%150)<4;
+            paint.setColor(0xff38252a);
+            if(!blink){c.drawOval(x-8,y-5,x-4,y+1,paint);c.drawOval(x+4,y-5,x+8,y+1,paint);}
+            else {paint.setStrokeWidth(1.8f);c.drawLine(x-8,y-2,x-4,y-2,paint);c.drawLine(x+4,y-2,x+8,y-2,paint);}
+            // Brows and rosy cheeks.
+            paint.setColor(0xff78463b);paint.setStrokeWidth(1.8f);
+            c.drawLine(x-9,y-8,x-3,y-9,paint);c.drawLine(x+3,y-9,x+9,y-8,paint);
+            paint.setColor(0xffff8e87);c.drawCircle(x-10,y+3,3,paint);c.drawCircle(x+10,y+3,3,paint);
+            paint.setColor(0xffd87562);c.drawCircle(x,y-1,3.2f,paint);
+            // Moustache curls.
+            paint.setColor(0xffffffff);
+            Path moustache=new Path();moustache.moveTo(x,y+4);moustache.quadTo(x-7,y-1,x-13,y+4);
+            moustache.quadTo(x-8,y+10,x-2,y+7);moustache.quadTo(x+1,y+10,x,y+4);
+            moustache.moveTo(x,y+4);moustache.quadTo(x+7,y-1,x+13,y+4);
+            moustache.quadTo(x+8,y+10,x+2,y+7);moustache.quadTo(x-1,y+10,x,y+4);
+            c.drawPath(moustache,paint);
+            // Full pointed beard.
+            Path beard=new Path();beard.moveTo(x-12,y+7);beard.quadTo(x,y+11,x+12,y+7);
+            beard.quadTo(x+10,y+25,x,y+29);beard.quadTo(x-10,y+25,x-12,y+7);beard.close();
+            paint.setColor(0xfff5f1e9);c.drawPath(beard,paint);
+            paint.setColor(0xffffffff);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.4f);
+            c.drawLine(x-6,y+14,x-3,y+22,paint);c.drawLine(x+5,y+14,x+2,y+22,paint);
+            paint.setStyle(Paint.Style.FILL);
+            // Small moving smile visible below moustache.
+            paint.setColor(0xff7b3536);
+            if(((int)(tick/18)%2)==0)c.drawOval(x-2,y+10,x+3,y+12,paint);
         }
         private void drawHazard(Canvas c,Hazard o){
             if(o.type==0){
