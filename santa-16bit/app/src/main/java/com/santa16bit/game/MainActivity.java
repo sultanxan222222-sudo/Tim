@@ -1,87 +1,210 @@
 package com.santa16bit.game;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
+import android.graphics.*;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.view.*;
-import android.graphics.*;
 import java.util.*;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-    GameView game;
-    TextToSpeech tts;
-    @Override public void onCreate(Bundle b) {
-        super.onCreate(b);
+    private GameView game;
+    private TextToSpeech voice;
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
         getWindow().getDecorView().setSystemUiVisibility(5894 | 1024 | 512);
-        tts = new TextToSpeech(this, status -> { if(status==TextToSpeech.SUCCESS) tts.setLanguage(Locale.US); });
+        voice = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) voice.setLanguage(Locale.US);
+        });
         game = new GameView();
         setContentView(game);
     }
-    @Override protected void onPause(){ super.onPause(); if(game!=null) game.pause(); }
-    @Override protected void onResume(){ super.onResume(); if(game!=null) game.resume(); }
-    @Override protected void onDestroy(){ if(tts!=null){tts.stop();tts.shutdown();} super.onDestroy(); }
+    @Override protected void onPause() { super.onPause(); if (game != null) game.stopLoop(); }
+    @Override protected void onResume() { super.onResume(); if (game != null) game.startLoop(); }
+    @Override protected void onDestroy() {
+        if (voice != null) { voice.stop(); voice.shutdown(); }
+        super.onDestroy();
+    }
 
-    class GameView extends SurfaceView implements Runnable {
-        SurfaceHolder holder; Thread thread; volatile boolean running=true, paused=false;
-        Paint p=new Paint(); Random random=new Random();
-        float santaX=.5f,santaY=.68f; int score=0,hp=3,tick=0; boolean boss=false,gameOver=false;
-        ArrayList<Thing> things=new ArrayList<>(); String joke=""; int jokeTimer=0;
-        class Thing { float x,y,v; int type; Thing(float a,float b,float c,int d){x=a;y=b;v=c;type=d;} }
-        GameView(){super(MainActivity.this); holder=getHolder(); setFocusable(true);}
-        void pause(){paused=true;} void resume(){paused=false;if(thread==null||!thread.isAlive()){running=true;thread=new Thread(this);thread.start();}}
-        public void run(){
-            while(running){ if(!paused && holder.getSurface().isValid()){ Canvas c=holder.lockCanvas(); if(c!=null){drawGame(c);holder.unlockCanvasAndPost(c);} } try{Thread.sleep(33);}catch(Exception e){} }
+    private class GameView extends SurfaceView implements Runnable {
+        private static final int MENU=0, FLIGHT=1, BOSS=2, OVER=3;
+        private final SurfaceHolder surface = getHolder();
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Random random = new Random();
+        private final ArrayList<Hazard> hazards = new ArrayList<>();
+        private final SharedPreferences prefs = getSharedPreferences("santa", MODE_PRIVATE);
+        private Thread loop;
+        private volatile boolean running;
+        private int state=MENU, hp=3, score=0, best, frame=0, krampusHp=8, laughTimer=0;
+        private float sx=400, sy=300, targetX=400, targetY=300, krampusX=650;
+        private boolean attackFlash=false, braOnHead=false;
+        private int braTimer=0, messageTimer=0, invulnerable=0;
+        private String message="";
+
+        private class Hazard {
+            float x,y,speed; int type; boolean big;
+            Hazard(float x,float y,float speed,int type,boolean big){this.x=x;this.y=y;this.speed=speed;this.type=type;this.big=big;}
         }
-        void color(Canvas c,int col,float l,float t,float r,float b){p.setColor(col);p.setStyle(Paint.Style.FILL);c.drawRect(l,t,r,b,p);}
-        void text(Canvas c,String s,float x,float y,int size,int col){p.setColor(col);p.setTextSize(size);p.setTypeface(Typeface.create("monospace",Typeface.BOLD));c.drawText(s,x,y,p);}
-        void drawGame(Canvas c){
-            int w=c.getWidth(),h=c.getHeight(); c.save(); c.scale(w/800f,h/450f);
-            color(c,0xff071b35,0,0,800,450);
-            if(!boss){
-                // snowy rooftops scrolling beneath Santa
-                for(int i=0;i<8;i++){int x=(i*137-(tick*3)%137);color(c,0xff344b63,x,70+(i%3)*75,x+105,450);color(c,0xffdcecff,x,65+(i%3)*75,x+105,73+(i%3)*75);}
-                for(int i=0;i<45;i++){float x=(i*97+tick*2)%800,y=(i*53+tick*3)%450;color(c,0xffd7efff,x,y,x+2,y+2);}
-                if(tick%55==0) things.add(new Thing(random.nextInt(740)+30,-20,3+random.nextFloat()*2,random.nextInt(3)));
-                for(Iterator<Thing> it=things.iterator();it.hasNext();){Thing o=it.next();o.y+=o.v;
-                    if(o.type==0){ // laundry line / bra hazard
-                        color(c,0xfff6d7e5,o.x-28,o.y,o.x+28,o.y+3); color(c,0xffff80b5,o.x-18,o.y+2,o.x-2,o.y+18);color(c,0xffff80b5,o.x+2,o.y+2,o.x+18,o.y+18);
-                    } else if(o.type==1){color(c,0xffeaf7ff,o.x-8,o.y-8,o.x+8,o.y+8);color(c,0xff5aa5e8,o.x-12,o.y-2,o.x+12,o.y+2);}
-                    else {color(c,0xff8b2734,o.x-12,o.y-12,o.x+12,o.y+12);text(c,"!",o.x-4,o.y+5,16,0xffffffff);}
-                    if(Math.abs(o.x-santaX*800)<38 && Math.abs(o.y-santaY*450)<32){hp--;it.remove(); if(o.type==0){joke="ОПЯТЬ БЕЛЬЁ?!";jokeTimer=80;}else{joke="WHAT THE FUCK?!";jokeTimer=65;if(tts!=null)tts.speak("What the fuck",TextToSpeech.QUEUE_FLUSH,null,"hit");} if(hp<=0)gameOver=true;}
-                    else if(o.y>470){it.remove();score+=10;}
+        GameView(){ super(MainActivity.this); setFocusable(true); best=prefs.getInt("best",0); }
+        void startLoop(){ if(loop==null || !loop.isAlive()){running=true;loop=new Thread(this,"SantaGameLoop");loop.start();} }
+        void stopLoop(){running=false; if(loop!=null){try{loop.join(250);}catch(InterruptedException ignored){} loop=null;} }
+        @Override public void run(){
+            while(running){
+                long start=System.currentTimeMillis();
+                if(surface.getSurface().isValid()){
+                    Canvas c=null;
+                    try { c=surface.lockCanvas(); if(c!=null){ synchronized(surface){ update(); render(c); } } }
+                    finally { if(c!=null) surface.unlockCanvasAndPost(c); }
                 }
-                // sleigh + reindeer pixel silhouette
-                color(c,0xff8b542d,santaX*800-34,santaY*450+7,santaX*800+34,santaY*450+16);
-                color(c,0xffc51f35,santaX*800-20,santaY*450-8,santaX*800+20,santaY*450+10);
-                color(c,0xffffd5a1,santaX*800-8,santaY*450-20,santaX*800+8,santaY*450-7);
-                color(c,0xfff2d7a0,santaX*800-45,santaY*450-15,santaX*800-28,santaY*450-4);
-                color(c,0xfff2d7a0,santaX*800+28,santaY*450-15,santaX*800+45,santaY*450-4);
-                text(c,"SCORE "+score,18,30,18,0xffffffff);text(c,"♥ "+hp,700,30,20,0xffff6677);
-                if(score>600){boss=true;things.clear();}
-                if(jokeTimer>0){text(c,joke,260,95,24,0xffffe66d);jokeTimer--;}
-                text(c,"DRAG TO FLY  •  AVOID THE ROOFTOPS!",210,430,13,0xffcde8ff);
-            } else {
-                // side-view boss arena
-                color(c,0xff18243d,0,340,800,450);color(c,0xffd8efff,0,330,800,340);
-                color(c,0xffc51f35,170,260,245,340);color(c,0xffffd5a1,195,225,225,265);
-                color(c,0xff65243b,560,220,650,340);color(c,0xffa33a48,575,185,635,230);
-                text(c,"BOSS: KRAMPUS",285,48,26,0xffffd66b);text(c,"TAP RIGHT TO THROW SNOWBALLS",210,420,14,0xffffffff);
-                if(tick%45==0)things.add(new Thing(560,250,0,1));
-                for(Iterator<Thing> it=things.iterator();it.hasNext();){Thing o=it.next();o.x-=5;if(o.x<225){it.remove();hp--;if(hp<=0)gameOver=true;} }
-                text(c,"SANTA HP "+hp,20,35,18,0xffffffff);
-                if(tick%240==0)score+=100;
-                if(tick>1800){boss=false;tick=0;score+=500;}
+                long wait=33-(System.currentTimeMillis()-start);
+                if(wait>0) try{Thread.sleep(wait);}catch(InterruptedException ignored){}
             }
-            if(gameOver){color(c,0xdd000000,0,0,800,450);text(c,"SANTA DOWN!",285,205,36,0xffff5555);text(c,"TAP TO TRY AGAIN",285,245,18,0xffffffff);}
-            tick++; c.restore();
         }
-        @Override public boolean onTouchEvent(android.view.MotionEvent e){
-            float x=e.getX()/getWidth(),y=e.getY()/getHeight();
-            if(gameOver && e.getAction()==1){hp=3;score=0;tick=0;boss=false;gameOver=false;things.clear();return true;}
-            if(boss && e.getAction()==1){score+=5;return true;}
-            if(e.getAction()==MotionEvent.ACTION_MOVE||e.getAction()==MotionEvent.ACTION_DOWN){santaX=Math.max(.08f,Math.min(.92f,x));santaY=Math.max(.18f,Math.min(.86f,y));return true;}
+        private void update(){
+            frame++;
+            if(messageTimer>0)messageTimer--;
+            if(braTimer>0){braTimer--; if(braTimer==0)braOnHead=false;}
+            if(invulnerable>0)invulnerable--;
+            if(state==FLIGHT){
+                sx+=(targetX-sx)*.22f; sy+=(targetY-sy)*.22f;
+                if(frame%48==0) hazards.add(new Hazard(65+random.nextInt(670),-35,3.1f+random.nextFloat()*2.3f,random.nextInt(4),random.nextBoolean()));
+                Iterator<Hazard> it=hazards.iterator();
+                while(it.hasNext()){
+                    Hazard h=it.next(); h.y+=h.speed;
+                    if(Math.abs(h.x-sx)<(h.type==0?38:29) && Math.abs(h.y-sy)<(h.type==0?36:27) && invulnerable==0){
+                        it.remove(); hit(h.type,h.big); continue;
+                    }
+                    if(h.y>490){it.remove();score+=10;}
+                }
+                if(score>=500){state=BOSS;hazards.clear();krampusHp=8;message="КРАМПУС НА КРЫШЕ!";messageTimer=100;}
+            } else if(state==BOSS){
+                krampusX=650+(float)Math.sin(frame*.035)*35;
+                if(frame%55==0 && invulnerable==0){hp--;invulnerable=45;message="СНЕЖОК! WHAT THE FUCK?!";messageTimer=65;speak("What the fuck");if(hp<=0)endGame();}
+                if(attackFlash){krampusHp--;attackFlash=false;if(krampusHp<=0){score+=500;state=FLIGHT;frame=0;message="КРАМПУС ПОВЕРЖЕН!";messageTimer=100;}}
+            }
+            if(state==OVER && frame%30==0) { /* idle game-over animation */ }
+        }
+        private void hit(int type, boolean big){
+            hp--; invulnerable=55;
+            if(type==0){
+                braOnHead=true; braTimer=90;
+                if(big){message="МАДАМ, КАК У ВАС СПИНА НЕ БОЛИТ?!";speak("Madam, how does your back not hurt?");}
+                else {message="ХА-ХА-ХА! ВОТ ЭТО РАЗМЕРЧИК!";speak("Ha ha ha! Now that is a size!");}
+            } else {message="WHAT THE FUCK?!";speak("What the fuck");}
+            messageTimer=95;
+            if(hp<=0)endGame();
+        }
+        private void speak(String words){ if(voice!=null)voice.speak(words,TextToSpeech.QUEUE_FLUSH,null,"santa-line"); }
+        private void endGame(){state=OVER;best=Math.max(best,score);prefs.edit().putInt("best",best).apply();}
+
+        private void rect(Canvas c,int color,float l,float t,float r,float b){
+            paint.setColor(color);paint.setStyle(Paint.Style.FILL);c.drawRect(l,t,r,b,paint);
+        }
+        private void label(Canvas c,String s,float x,float y,int size,int color){
+            paint.setColor(color);paint.setTextSize(size);paint.setTypeface(Typeface.create("monospace",Typeface.BOLD));c.drawText(s,x,y,paint);
+        }
+        private void render(Canvas raw){
+            int w=raw.getWidth(),h=raw.getHeight();raw.save();raw.scale(w/800f,h/450f);
+            rect(raw,0xff07172d,0,0,800,450);
+            if(state==MENU){
+                drawStars(raw); label(raw,"SANTA",300,125,52,0xffffe18a);
+                label(raw,"WHAT THE FUCK?!",205,170,27,0xffff667b);
+                drawSleigh(raw,400,255);
+                label(raw,"TAP TO START",300,365,22,0xffffffff);
+                label(raw,"BEST "+best,20, thirty(),16,0xffd9eaff);
+            } else if(state==FLIGHT){
+                drawTopDown(raw);
+            } else if(state==BOSS){
+                drawBoss(raw);
+            } else {
+                drawStars(raw);label(raw,"SANTA DOWN!",260,190,34,0xffff657a);
+                label(raw,"SCORE "+score+"    BEST "+best,245,235,19,0xffffffff);
+                label(raw,"TAP TO FLY AGAIN",270,310,20,0xffffe18a);
+            }
+            raw.restore();
+        }
+        private int thirty(){return 30;}
+        private void drawStars(Canvas c){
+            for(int i=0;i<55;i++){float x=(i*97)%800,y=(i*53+frame)%440;rect(c,0xffd7efff,x,y,x+2,y+2);}
+        }
+        private void drawTopDown(Canvas c){
+            // Roof tiles move downward to create forward flight.
+            for(int i=0;i<9;i++){
+                float x=(i*139)%800, y=((i*71+frame*3)%540)-70;
+                rect(c,0xff334b66,x,y,x+104,y+74);rect(c,0xffdcecff,x,y,x+104,y+7);
+                rect(c,0xff182b43,x+12,y+19,x+92,y+65);
+            }
+            drawStars(c);
+            for(Hazard o:hazards)drawHazard(c,o);
+            drawSleigh(c,sx,sy);
+            if(braOnHead){rect(c,0xffff86b8,sx-18,sy-30,sx-2,sy-17);rect(c,0xffff86b8,sx+2,sy-30,sx+18,sy-17);rect(c,0xffffc4da,sx-3,sy-25,sx+3,sy-18);}
+            hud(c);
+            if(messageTimer>0){rect(c,0xaa061326,90,55,710,105);label(c,message,105,86, message.length()>34?13:17,0xffffe18a);}
+            label(c,"DRAG TO STEER",315,435,13,0xffd9eaff);
+        }
+        private void drawHazard(Canvas c,Hazard o){
+            if(o.type==0){
+                rect(c,0xffe9c7dc,o.x-32,o.y,o.x+32,o.y+3);
+                rect(c,0xffff7eb3,o.x-22,o.y+2,o.x-3,o.y+22);
+                rect(c,0xffff7eb3,o.x+3,o.y+2,o.x+22,o.y+22);
+                rect(c,0xfff9d7e8,o.x-5,o.y+3,o.x+5,o.y+14);
+            } else if(o.type==1){
+                rect(c,0xfff4fbff,o.x-9,o.y-9,o.x+9,o.y+9);rect(c,0xff83caff,o.x-12,o.y-3,o.x+12,o.y+3);
+            } else if(o.type==2){
+                rect(c,0xff9c3445,o.x-15,o.y-13,o.x+15,o.y+14);rect(c,0xffe4b39a,o.x-8,o.y-22,o.x+8,o.y-10);
+            } else {
+                rect(c,0xff1b1b28,o.x-13,o.y-9,o.x+13,o.y+9);rect(c,0xffeeeeee,o.x-3,o.y-16,o.x+3,o.y-7);
+            }
+        }
+        private void drawSleigh(Canvas c,float x,float y){
+            // Readable top-down reindeer team, sleigh, Santa and hat.
+            rect(c,0xff9c5d2f,x-42,y-37,x-28,y-15);rect(c,0xff9c5d2f,x+28,y-37,x+42,y-15);
+            rect(c,0xffffd28a,x-39,y-43,x-27,y-34);rect(c,0xffffd28a,x+27,y-43,x+39,y-34);
+            rect(c,0xfff1d7a0,x-33,y-24,x-25,y-14);rect(c,0xfff1d7a0,x+25,y-24,x+33,y-14);
+            rect(c,0xffd5a05d,x-30,y-9,x+30,y+1);
+            rect(c,0xffd0223d,x-25,y-5,x+25,y+28);rect(c,0xfff3c85e,x-22,y-2,x+22,y+2);
+            rect(c,0xffffd2a0,x-12,y+2,x+12,y+17);rect(c,0xfff5f0e8,x-15,y-12,x+15,y-3);
+            rect(c,0xffd51e38,x-15,y-21,x+15,y-11);rect(c,0xffffffff,x-18,y-22,x+18,y-18);
+            rect(c,0xffffffff,x-5,y-30,x+5,y-20);
+        }
+        private void hud(Canvas c){
+            label(c,"SCORE "+score,18,29,17,0xffffffff);label(c,"♥ "+hp,715,29,20,0xffff667b);
+        }
+        private void drawBoss(Canvas c){
+            // Camera switches to classic side-on boss arena.
+            rect(c,0xff1a2a47,0,325,800,450);rect(c,0xffdceeff,0,318,800,328);
+            for(int i=0;i<7;i++)rect(c,0xff263e5b,i*125,265+(i%2)*22,i*125+95,325);
+            // Santa on the left.
+            rect(c,0xffc9233d,155,255,225,325);rect(c,0xffffd1a1,174,226,207,262);
+            rect(c,0xffffffff,168,247,212,256);rect(c,0xfff7f0e7,165,220,215,229);
+            // Krampus on the right.
+            rect(c,0xff63283d,560,215,655,325);rect(c,0xffa94b50,570,180,645,235);
+            rect(c,0xffe7b36e,570,170,585,188);rect(c,0xffe7b36e,630,170,645,188);
+            rect(c,0xff17131e,585,200,595,210);rect(c,0xff17131e,620,200,630,210);
+            label(c,"KRAMPUS",560,155,17,0xffffd37a);
+            rect(c,0xff5a1d2c,550,90,690,106);rect(c,0xffe14c5e,550,90,550+140*(krampusHp/8f),106);
+            label(c,"BOSS",550,78,13,0xffffffff);hud(c);
+            rect(c,0xff244b72,625,365,780,430);label(c,"АТАКА",670,405,18,0xffffffff);
+            rect(c,0xff244b72,20,365,170,430);label(c,"УКЛОН",58,405,18,0xffffffff);
+            if(messageTimer>0){label(c,message,180,52,17,0xffffe18a);}
+        }
+        @Override public boolean onTouchEvent(MotionEvent e){
+            float x=e.getX()*800f/getWidth(),y=e.getY()*450f/getHeight();
+            if(e.getAction()==MotionEvent.ACTION_DOWN){
+                if(state==MENU||state==OVER){startNew();return true;}
+                if(state==BOSS){
+                    if(x>600&&y>340){attackFlash=true;return true;}
+                    if(x<190&&y>340){invulnerable=55;return true;}
+                }
+                targetX=Math.max(55,Math.min(745,x));targetY=Math.max(95,Math.min(390,y));return true;
+            }
+            if(e.getAction()==MotionEvent.ACTION_MOVE && state==FLIGHT){
+                targetX=Math.max(55,Math.min(745,x));targetY=Math.max(95,Math.min(390,y));return true;
+            }
             return true;
         }
+        private void startNew(){state=FLIGHT;hp=3;score=0;frame=0;sx=400;sy=300;targetX=sx;targetY=sy;hazards.clear();braOnHead=false;messageTimer=0;}
     }
 }
