@@ -147,17 +147,14 @@ public class MainActivity extends Activity {
             drawStars(c);
             for(Hazard o:hazards)drawHazard(c,o);
             drawSleigh(c,sx,sy);
-            if(braOnHead){rect(c,0xffff86b8,sx-18,sy-30,sx-2,sy-17);rect(c,0xffff86b8,sx+2,sy-30,sx+18,sy-17);rect(c,0xffffc4da,sx-3,sy-25,sx+3,sy-18);}
+            if(braOnHead){drawBra(c,sx,sy-28,.58f,frame*.12f);}
             hud(c);
             if(messageTimer>0){rect(c,0xaa061326,90,55,710,105);label(c,message,105,86, message.length()>34?13:17,0xffffe18a);}
             label(c,"DRAG TO STEER",315,435,13,0xffd9eaff);
         }
         private void drawHazard(Canvas c,Hazard o){
             if(o.type==0){
-                rect(c,0xffe9c7dc,o.x-32,o.y,o.x+32,o.y+3);
-                rect(c,0xffff7eb3,o.x-22,o.y+2,o.x-3,o.y+22);
-                rect(c,0xffff7eb3,o.x+3,o.y+2,o.x+22,o.y+22);
-                rect(c,0xfff9d7e8,o.x-5,o.y+3,o.x+5,o.y+14);
+                drawBra(c,o.x,o.y,1.0f,frame*.08f);
             } else if(o.type==1){
                 rect(c,0xfff4fbff,o.x-9,o.y-9,o.x+9,o.y+9);rect(c,0xff83caff,o.x-12,o.y-3,o.x+12,o.y+3);
             } else if(o.type==2){
@@ -211,8 +208,44 @@ public class MainActivity extends Activity {
             rect(c,0xffd5a05d,x-30,y-9,x+30,y+1);
             rect(c,0xffd0223d,x-25,y-5,x+25,y+28);rect(c,0xfff3c85e,x-22,y-2,x+22,y+2);
             rect(c,0xffffd2a0,x-12,y+2,x+12,y+17);rect(c,0xfff5f0e8,x-15,y-12,x+15,y-3);
-            rect(c,0xffd51e38,x-15,y-21,x+15,y-11);rect(c,0xffffffff,x-18,y-22,x+18,y-18);
-            rect(c,0xffffffff,x-5,y-30,x+5,y-20);
+            drawSantaHat(c,x,y-18,frame*.16f);
+        }
+        private void drawSantaHat(Canvas c,float x,float y,float phase){
+            // Soft wind-blown cap: the tip bends and sways continuously.
+            float sway=(float)Math.sin(phase)*5.5f;
+            float lift=(float)Math.cos(phase*.8f)*1.8f;
+            Path cap=new Path();
+            cap.moveTo(x-15,y+4);cap.lineTo(x-11,y-8);cap.lineTo(x-4+sway*.45f,y-18);
+            cap.quadTo(x+1+sway,y-27+lift,x+7+sway,y-31+lift);
+            cap.quadTo(x+5+sway*1.25f,y-21+lift,x+11+sway,y-10);
+            cap.lineTo(x+15,y+4);cap.close();
+            paint.setColor(0xffd51e38);paint.setStyle(Paint.Style.FILL);c.drawPath(cap,paint);
+            rect(c,0xffffffff,x-17,y+1,x+17,y+6);
+            float pomX=x+7+sway, pomY=y-31+lift;
+            rect(c,0xffffffff,pomX-4,pomY-4,pomX+4,pomY+4);
+            paint.setStyle(Paint.Style.FILL);
+        }
+        private void drawBra(Canvas c,float x,float y,float scale,float phase){
+            // Shaped pixel-art bra: rounded cups, center bridge, curved straps and band.
+            c.save();c.translate(x,y);c.scale(scale,scale);
+            float flutter=(float)Math.sin(phase)*1.8f;
+            Path band=new Path();band.moveTo(-29,3);band.quadTo(0,12+flutter,29,3);
+            band.lineTo(27,9);band.quadTo(0,18+flutter, -27,9);band.close();
+            paint.setColor(0xffbd477b);paint.setStyle(Paint.Style.FILL);c.drawPath(band,paint);
+            Path left=new Path();left.moveTo(-29,1);left.quadTo(-28,-15,-16,-16);
+            left.quadTo(-5,-17,-3,-2);left.quadTo(-14,7,-25,3);left.close();
+            Path right=new Path();right.moveTo(29,1);right.quadTo(28,-15,16,-16);
+            right.quadTo(5,-17,3,-2);right.quadTo(14,7,25,3);right.close();
+            paint.setColor(0xffff78ad);c.drawPath(left,paint);c.drawPath(right,paint);
+            paint.setColor(0xffffb5d0);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.2f);
+            c.drawPath(left,paint);c.drawPath(right,paint);
+            paint.setStyle(Paint.Style.FILL);
+            rect(c,0xffffd8e6,-4,-7,4,5);
+            paint.setColor(0xfff5c4d8);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.4f);
+            Path straps=new Path();straps.moveTo(-21,-10);straps.quadTo(-31,-22,-26,-27);
+            straps.moveTo(21,-10);straps.quadTo(31,-22,26,-27);c.drawPath(straps,paint);
+            paint.setStyle(Paint.Style.FILL);
+            c.restore();
         }
         private void hud(Canvas c){
             label(c,"SCORE "+score,18,29,17,0xffffffff);label(c,"♥ "+hp,715,29,20,0xffff667b);
