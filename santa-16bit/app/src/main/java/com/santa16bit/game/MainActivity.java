@@ -166,11 +166,48 @@ public class MainActivity extends Activity {
                 rect(c,0xff1b1b28,o.x-13,o.y-9,o.x+13,o.y+9);rect(c,0xffeeeeee,o.x-3,o.y-16,o.x+3,o.y-7);
             }
         }
+        private void drawReindeer(Canvas c,float x,float y,float phase,boolean rudolph){
+            // Compact pixel-art reindeer facing forward; legs gallop in a travelling wave.
+            float bob=(float)Math.sin(phase)*2.2f;
+            float yy=y+bob;
+            int brown=0xff9c5d2f, light=0xffffd28a, cream=0xfff1d7a0;
+            // Antlers and ears.
+            rect(c,0xffd8b27a,x-8,yy-15,x-5,yy-7);
+            rect(c,0xffd8b27a,x+5,yy-15,x+8,yy-7);
+            rect(c,0xffd8b27a,x-11,yy-17,x-6,yy-14);
+            rect(c,0xffd8b27a,x+6,yy-17,x+11,yy-14);
+            rect(c,0xffd8b27a,x-9,yy-20,x-6,yy-16);
+            rect(c,0xffd8b27a,x+6,yy-20,x+9,yy-16);
+            rect(c,brown,x-8,yy-9,x+8,yy+12);
+            rect(c,light,x-6,yy-13,x+6,yy-7);
+            rect(c,cream,x-5,yy+2,x+5,yy+9);
+            rect(c,rudolph?0xffd51e38:0xff6d3927,x-3,yy-16,x+3,yy-12);
+            if(rudolph) rect(c,0xffff394e,x-3,yy-17,x+3,yy-13);
+            // Four alternating legs create a soft swimming/flying gallop.
+            float swing=(float)Math.sin(phase)*4.0f;
+            rect(c,brown,x-9,yy+2+swing,x-5,yy+10+swing);
+            rect(c,brown,x+5,yy+2-swing,x+9,yy+10-swing);
+            rect(c,brown,x-8,yy+8-swing,x-5,yy+15-swing);
+            rect(c,brown,x+5,yy+8+swing,x+8,yy+15+swing);
+            rect(c,0xff332638,x-9,yy+14+swing,x-4,yy+17+swing);
+            rect(c,0xff332638,x+4,yy+14-swing,x+9,yy+17-swing);
+        }
         private void drawSleigh(Canvas c,float x,float y){
-            // Readable top-down reindeer team, sleigh, Santa and hat.
-            rect(c,0xff9c5d2f,x-42,y-37,x-28,y-15);rect(c,0xff9c5d2f,x+28,y-37,x+42,y-15);
-            rect(c,0xffffd28a,x-39,y-43,x-27,y-34);rect(c,0xffffd28a,x+27,y-43,x+39,y-34);
-            rect(c,0xfff1d7a0,x-33,y-24,x-25,y-14);rect(c,0xfff1d7a0,x+25,y-24,x+33,y-14);
+            // Nine reindeer: eight in four pairs plus Rudolph leading the team.
+            // Their staggered phases make the whole team gallop like it is floating.
+            paint.setColor(0xffd8b27a);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.2f);
+            c.drawLine(x-8,y-8,x-24,y-37,paint);c.drawLine(x+8,y-8,x+24,y-37,paint);
+            c.drawLine(x-24,y-37,x-24,y-94,paint);c.drawLine(x+24,y-37,x+24,y-94,paint);
+            c.drawLine(x-24,y-94,x,y-119,paint);c.drawLine(x+24,y-94,x,y-119,paint);
+            paint.setStyle(Paint.Style.FILL);
+            int index=0;
+            for(int row=0;row<4;row++){
+                float ry=y-91+row*18;
+                drawReindeer(c,x-24,ry,frame*.22f+index*.72f,false);index++;
+                drawReindeer(c,x+24,ry,frame*.22f+index*.72f,false);index++;
+            }
+            drawReindeer(c,x,y-119,frame*.22f+index*.72f,true);
+            // Sleigh body and Santa remain behind the leading team.
             rect(c,0xffd5a05d,x-30,y-9,x+30,y+1);
             rect(c,0xffd0223d,x-25,y-5,x+25,y+28);rect(c,0xfff3c85e,x-22,y-2,x+22,y+2);
             rect(c,0xffffd2a0,x-12,y+2,x+12,y+17);rect(c,0xfff5f0e8,x-15,y-12,x+15,y-3);
