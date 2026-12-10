@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
         private int state=MENU, hp=3, score=0, best, frame=0, krampusHp=8, laughTimer=0;
         private float sx=400, sy=300, targetX=400, targetY=300, krampusX=650;
         private boolean attackFlash=false, braOnHead=false;
-        private int braTimer=0, messageTimer=0, invulnerable=0;
+        private int braTimer=0, messageTimer=0, invulnerable=0, dodgeTimer=0;
         private String message="";
 
         private class Hazard {
@@ -81,7 +81,15 @@ public class MainActivity extends Activity {
                 if(score>=500){state=BOSS;hazards.clear();krampusHp=8;message="КРАМПУС НА КРЫШЕ!";messageTimer=100;}
             } else if(state==BOSS){
                 krampusX=650+(float)Math.sin(frame*.035)*35;
-                if(frame%55==0 && invulnerable==0){hp--;invulnerable=45;message="СНЕЖОК! WHAT THE FUCK?!";messageTimer=65;speak("What the fuck");if(hp<=0)endGame();}
+                if(dodgeTimer>0) dodgeTimer--;
+                if(frame%55==0){
+                    if(dodgeTimer==0 && invulnerable==0){
+                        hp--; invulnerable=45; message="СНЕЖОК! WHAT THE FUCK?!";
+                        messageTimer=65; speak("What the fuck"); if(hp<=0)endGame();
+                    } else {
+                        message="ПРОМАХ!"; messageTimer=28;
+                    }
+                }
                 if(attackFlash){krampusHp--;attackFlash=false;if(krampusHp<=0){score+=500;state=FLIGHT;frame=0;message="КРАМПУС ПОВЕРЖЕН!";messageTimer=100;}}
             }
             if(state==OVER && frame%30==0) { /* idle game-over animation */ }
@@ -196,7 +204,7 @@ public class MainActivity extends Activity {
                 if(state==MENU||state==OVER){startNew();return true;}
                 if(state==BOSS){
                     if(x>600&&y>340){attackFlash=true;return true;}
-                    if(x<190&&y>340){invulnerable=55;return true;}
+                    if(x<190&&y>340){dodgeTimer=70;invulnerable=18;message="УКЛОНЕНИЕ!";messageTimer=30;return true;}
                 }
                 targetX=Math.max(55,Math.min(745,x));targetY=Math.max(95,Math.min(390,y));return true;
             }
@@ -205,6 +213,34 @@ public class MainActivity extends Activity {
             }
             return true;
         }
-        private void startNew(){state=FLIGHT;hp=3;score=0;frame=0;sx=400;sy=300;targetX=sx;targetY=sy;hazards.clear();braOnHead=false;messageTimer=0;}
+        @Override public boolean onKeyDown(int keyCode, KeyEvent event){
+            if(keyCode==KeyEvent.KEYCODE_DPAD_CENTER || keyCode==KeyEvent.KEYCODE_ENTER || keyCode==KeyEvent.KEYCODE_BUTTON_A){
+                if(state==MENU||state==OVER){startNew();return true;}
+                if(state==BOSS){attackFlash=true;return true;}
+            }
+            if(keyCode==KeyEvent.KEYCODE_BUTTON_B || keyCode==KeyEvent.KEYCODE_ESCAPE){
+                if(state==BOSS){dodgeTimer=70;invulnerable=18;return true;}
+                if(state==FLIGHT){state=MENU;return true;}
+            }
+            if(state==FLIGHT){
+                if(keyCode==KeyEvent.KEYCODE_DPAD_LEFT)targetX-=34;
+                if(keyCode==KeyEvent.KEYCODE_DPAD_RIGHT)targetX+=34;
+                if(keyCode==KeyEvent.KEYCODE_DPAD_UP)targetY-=28;
+                if(keyCode==KeyEvent.KEYCODE_DPAD_DOWN)targetY+=28;
+                targetX=Math.max(55,Math.min(745,targetX));targetY=Math.max(95,Math.min(390,targetY));
+                return true;
+            }
+            return super.onKeyDown(keyCode,event);
+        }
+        @Override public boolean onGenericMotionEvent(MotionEvent event){
+            if((event.getSource()&InputDevice.SOURCE_JOYSTICK)==InputDevice.SOURCE_JOYSTICK && event.getAction()==MotionEvent.ACTION_MOVE && state==FLIGHT){
+                float ax=event.getAxisValue(MotionEvent.AXIS_X), ay=event.getAxisValue(MotionEvent.AXIS_Y);
+                if(Math.abs(ax)>.18f)targetX=Math.max(55,Math.min(745,sx+ax*180));
+                if(Math.abs(ay)>.18f)targetY=Math.max(95,Math.min(390,sy+ay*150));
+                return true;
+            }
+            return super.onGenericMotionEvent(event);
+        }
+        private void startNew(){state=FLIGHT;hp=3;score=0;frame=0;sx=400;sy=300;targetX=sx;targetY=sy;hazards.clear();braOnHead=false;messageTimer=0;dodgeTimer=0;}
     }
 }
