@@ -3,6 +3,9 @@ package com.santa16bit.game;
 import android.app.Activity;
 import android.content.SharedPreferences;
 import android.graphics.*;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.view.*;
@@ -12,20 +15,72 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private GameView game;
     private TextToSpeech voice;
+    private AudioEngine audio;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().getDecorView().setSystemUiVisibility(5894 | 1024 | 512);
         voice = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) voice.setLanguage(Locale.US);
         });
+        audio = new AudioEngine();
+        audio.start();
         game = new GameView();
         setContentView(game);
     }
-    @Override protected void onPause() { super.onPause(); if (game != null) game.stopLoop(); }
-    @Override protected void onResume() { super.onResume(); if (game != null) game.startLoop(); }
+    @Override protected void onPause() { super.onPause(); if (game != null) game.stopLoop(); if (audio != null) audio.pause(); }
+    @Override protected void onResume() { super.onResume(); if (game != null) game.startLoop(); if (audio != null) audio.resume(); }
     @Override protected void onDestroy() {
         if (voice != null) { voice.stop(); voice.shutdown(); }
+        if (audio != null) audio.release();
         super.onDestroy();
+    }
+
+
+    // Original synthesized chiptune arrangement of the public-domain Jingle Bells melody.
+    // Audio is generated locally: no copyrighted recording or network access is used.
+    private static class AudioEngine {
+        private static final int RATE=22050, BLOCK=512;
+        private static final int[] NOTES={659,659,659,659,659,659,659,784,523,587,659,698,698,698,698,698,659,659,659,659,587,587,659,587,784};
+        private static final int[] BEATS={1,1,2,1,1,2,1,1,1,1,4,1,1,1,1,1,1,1,1,1,1,1,1,2,2};
+        private AudioTrack track;
+        private Thread thread;
+        private volatile boolean running, paused;
+        private volatile int effect;
+        private volatile int effectSamples;
+        private int noteIndex=0, noteSample=0;
+        private double phase=0;
+        AudioEngine(){
+            int min=AudioTrack.getMinBufferSize(RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
+            track=new AudioTrack(AudioManager.STREAM_MUSIC,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(min,BLOCK*4),AudioTrack.MODE_STREAM);
+            track.setLoopPoints(0,0,-1);
+        }
+        void start(){ if(thread!=null)return; running=true; thread=new Thread(()->{
+            short[] pcm=new short[BLOCK];
+            while(running){
+                if(paused){try{Thread.sleep(80);}catch(InterruptedException ignored){} continue;}
+                for(int i=0;i<BLOCK;i++){
+                    int hz=NOTES[noteIndex];
+                    double sample=Math.sin(phase)*0.105;
+                    phase+=2.0*Math.PI*hz/RATE;if(phase>2*Math.PI)phase-=2*Math.PI;
+                    // Soft square-wave overtone gives a warm 16-bit console character.
+                    sample+=Math.sin(phase*2.0)*0.025;
+                    if(effectSamples>0){
+                        double t=1.0-(effectSamples/5200.0);
+                        sample+=Math.sin(2.0*Math.PI*(240.0+520.0*t)*effectPhase)*0.34*(1.0-t);
+                        effectPhase+=1.0/RATE;effectSamples--;
+                    }
+                    pcm[i]=(short)(Math.max(-1,Math.min(1,sample))*32767);
+                    noteSample++;
+                    if(noteSample>=RATE*BEATS[noteIndex]/5){noteSample=0;noteIndex=(noteIndex+1)%NOTES.length;}
+                }
+                if(track!=null)track.write(pcm,0,BLOCK);
+            }
+        },"SantaAudio"); thread.setDaemon(true); thread.start(); }
+        private double effectPhase=0;
+        void collision(int kind){ effectSamples=kind==0?7000:5200; effectPhase=0; }
+        void pause(){paused=true;if(track!=null)track.pause();}
+        void resume(){paused=false;if(track!=null){try{track.play();}catch(Exception ignored){}}}
+        void release(){running=false;if(thread!=null){try{thread.join(250);}catch(InterruptedException ignored){}}if(track!=null){try{track.stop();}catch(Exception ignored){}track.release();track=null;}thread=null;}
     }
 
     private class GameView extends SurfaceView implements Runnable {
@@ -84,6 +139,7 @@ public class MainActivity extends Activity {
                 if(dodgeTimer>0) dodgeTimer--;
                 if(frame%55==0){
                     if(dodgeTimer==0 && invulnerable==0){
+                        if(audio!=null)audio.collision(1);
                         hp--; invulnerable=45; message="СНЕЖОК! WHAT THE FUCK?!";
                         messageTimer=65; speak("What the fuck"); if(hp<=0)endGame();
                     } else {
@@ -95,6 +151,7 @@ public class MainActivity extends Activity {
             if(state==OVER && frame%30==0) { /* idle game-over animation */ }
         }
         private void hit(int type, boolean big){
+            if(audio!=null)audio.collision(type);
             hp--; invulnerable=55;
             if(type==0){
                 braOnHead=true; braTimer=90;
