@@ -36,23 +36,28 @@ public class MainActivity extends Activity {
     }
 
 
-    // Original synthesized chiptune arrangement of the public-domain Jingle Bells melody.
-    // Audio is generated locally: no copyrighted recording or network access is used.
+    // Warm orchestral-style arrangement of the public-domain Jingle Bells melody.
+    // Locally synthesized strings, woodwind lead, soft bells and bass; no recorded samples.
     private static class AudioEngine {
         private static final int RATE=22050, BLOCK=512;
         private static final int[] NOTES={659,659,659,659,659,659,659,784,523,587,659,698,698,698,698,698,659,659,659,659,587,587,659,587,784};
-        private static final int[] BEATS={1,1,2,1,1,2,1,1,1,1,4,1,1,1,1,1,1,1,1,1,1,1,1,2,2};
+        private static final float[] BEATS={.5f,.5f,1f,.5f,.5f,1f,.5f,.5f,.5f,.5f,2f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,.5f,1f,1f};
+        private static final int[][] CHORDS={{262,330,392},{262,330,392},{262,330,392},{262,330,392},
+            {349,440,523},{262,330,392},{262,330,392},{392,494,587},
+            {262,330,392},{349,440,523},{262,330,392},{349,440,523},
+            {349,440,523},{349,440,523},{349,440,523},{349,440,523},
+            {262,330,392},{262,330,392},{262,330,392},{262,330,392},
+            {392,494,587},{392,494,587},{262,330,392},{392,494,587},{392,494,587}};
         private AudioTrack track;
         private Thread thread;
         private volatile boolean running, paused;
-        private volatile int effect;
         private volatile int effectSamples;
         private int noteIndex=0, noteSample=0;
-        private double phase=0;
+        private double leadPhase=0, padPhase1=0, padPhase2=0, bassPhase=0, bellPhase=0, effectPhase=0;
+        private float envelope=0;
         AudioEngine(){
             int min=AudioTrack.getMinBufferSize(RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
-            track=new AudioTrack(AudioManager.STREAM_MUSIC,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(min,BLOCK*4),AudioTrack.MODE_STREAM);
-            track.setLoopPoints(0,0,-1);
+            track=new AudioTrack(AudioManager.STREAM_MUSIC,RATE,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(min,BLOCK*8),AudioTrack.MODE_STREAM);
         }
         void start(){ if(thread!=null)return; running=true; thread=new Thread(()->{
             short[] pcm=new short[BLOCK];
@@ -60,23 +65,41 @@ public class MainActivity extends Activity {
                 if(paused){try{Thread.sleep(80);}catch(InterruptedException ignored){} continue;}
                 for(int i=0;i<BLOCK;i++){
                     int hz=NOTES[noteIndex];
-                    double sample=Math.sin(phase)*0.105;
-                    phase+=2.0*Math.PI*hz/RATE;if(phase>2*Math.PI)phase-=2*Math.PI;
-                    // Soft square-wave overtone gives a warm 16-bit console character.
-                    sample+=Math.sin(phase*2.0)*0.025;
+                    int[] chord=CHORDS[noteIndex];
+                    int duration=Math.max(1,(int)(RATE*60.0/108.0*BEATS[noteIndex]));
+                    float pos=noteSample/(float)duration;
+                    float attack=Math.min(1f,pos*12f);
+                    float release=Math.min(1f,(1f-pos)*7f);
+                    envelope=Math.min(attack,release);
+                    double vibrato=1.0+0.0022*Math.sin(2.0*Math.PI*5.1*noteSample/RATE);
+                    // Rounded legato string/woodwind lead with gentle vibrato.
+                    double lead=Math.sin(leadPhase)*0.105 + Math.sin(leadPhase*2.0)*0.018 + Math.sin(leadPhase*3.0)*0.006;
+                    leadPhase+=2.0*Math.PI*hz*vibrato/RATE;
+                    // Soft sustained string triad under the melody.
+                    double pad=(Math.sin(padPhase1)+Math.sin(padPhase2)+Math.sin(padPhase1*1.5))*0.027;
+                    padPhase1+=2.0*Math.PI*chord[0]/RATE;
+                    padPhase2+=2.0*Math.PI*chord[1]/RATE;
+                    // Gentle pizzicato/cello pulse on the chord root.
+                    double bass=Math.sin(bassPhase)*0.055;
+                    bassPhase+=2.0*Math.PI*(chord[0]/2.0)/RATE;
+                    // A restrained celesta sparkle, not a sharp arcade beep.
+                    double bell=Math.sin(bellPhase)*Math.exp(-((noteSample%Math.max(1,duration))/(RATE*.22)))*0.018;
+                    bellPhase+=2.0*Math.PI*hz*2.0/RATE;
+                    double sample=lead*envelope+pad*0.72+bass+bell;
                     if(effectSamples>0){
                         double t=1.0-(effectSamples/5200.0);
-                        sample+=Math.sin(2.0*Math.PI*(240.0+520.0*t)*effectPhase)*0.34*(1.0-t);
+                        sample+=Math.sin(2.0*Math.PI*(190.0+250.0*t)*effectPhase)*0.16*(1.0-t);
                         effectPhase+=1.0/RATE;effectSamples--;
                     }
-                    pcm[i]=(short)(Math.max(-1,Math.min(1,sample))*32767);
+                    pcm[i]=(short)(Math.max(-0.75,Math.min(0.75,sample))*32767);
                     noteSample++;
-                    if(noteSample>=RATE*BEATS[noteIndex]/5){noteSample=0;noteIndex=(noteIndex+1)%NOTES.length;}
+                    if(noteSample>=duration){
+                        noteSample=0;noteIndex=(noteIndex+1)%NOTES.length;
+                    }
                 }
                 if(track!=null)track.write(pcm,0,BLOCK);
             }
-        },"SantaAudio"); thread.setDaemon(true); thread.start(); }
-        private double effectPhase=0;
+        },"SantaOrchestra"); thread.setDaemon(true); thread.start(); }
         void collision(int kind){ effectSamples=kind==0?7000:5200; effectPhase=0; }
         void pause(){paused=true;if(track!=null)track.pause();}
         void resume(){paused=false;if(track!=null){try{track.play();}catch(Exception ignored){}}}
