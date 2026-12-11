@@ -125,6 +125,7 @@ public class MainActivity extends Activity {
             if(state==FLIGHT){
                 sx+=(targetX-sx)*.22f; sy+=(targetY-sy)*.22f;
                 if(frame%48==0) hazards.add(new Hazard(850,95+random.nextInt(265),3.1f+random.nextFloat()*2.3f,random.nextInt(4),random.nextBoolean()));
+                if(frame%92==0) hazards.add(new Hazard(820,188+random.nextInt(34),5.0f+random.nextFloat()*1.2f,1,false));
                 Iterator<Hazard> it=hazards.iterator();
                 while(it.hasNext()){
                     Hazard h=it.next(); h.x-=h.speed;
@@ -271,6 +272,10 @@ public class MainActivity extends Activity {
                     rect(c,0xfffff0b5,wx+17,300,wx+20,351);
                     rect(c,0xfffff0b5,wx+4,324,wx+33,327);
                 }
+                if((i&1)==0){
+                    float impX=x+105+(float)Math.sin(frame*.045f+i)*3f;
+                    drawKrampusMinion(c,impX,191+(float)Math.sin(frame*.12f+i)*1.5f,frame*.16f+i);
+                }
                 // Colorful festive garland with glowing bulbs.
                 paint.setColor(0xffd5b56a);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3);
                 Path garland=new Path();garland.moveTo(x+5,270);garland.quadTo(x+120,307,x+235,270);c.drawPath(garland,paint);
@@ -286,6 +291,26 @@ public class MainActivity extends Activity {
                 paint.setColor(0x99e8f5ff);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(3);
                 Path smoke=new Path();smoke.moveTo(x+198,198);smoke.cubicTo(x+175,183,x+221,174,x+196,158);c.drawPath(smoke,paint);paint.setStyle(Paint.Style.FILL);
             }
+        }
+        private void drawKrampusMinion(Canvas c,float x,float roofY,float phase){
+            float bob=(float)Math.sin(phase)*2.2f, swing=(float)Math.sin(phase*1.7f);
+            paint.setColor(0x55304760);c.drawOval(x-17,roofY-2,x+18,roofY+5,paint);
+            paint.setColor(0xff56304f);c.drawOval(x-12,roofY-28+bob,x+12,roofY-5+bob,paint);
+            paint.setColor(0xff8e4967);c.drawOval(x-10,roofY-38+bob,x+10,roofY-20+bob,paint);
+            paint.setColor(0xffd7b58b);
+            Path horns=new Path();horns.moveTo(x-8,roofY-33+bob);horns.quadTo(x-17,roofY-48+bob,x-14,roofY-51+bob);horns.quadTo(x-7,roofY-46+bob,x-5,roofY-36+bob);
+            horns.moveTo(x+7,roofY-33+bob);horns.quadTo(x+17,roofY-48+bob,x+14,roofY-51+bob);horns.quadTo(x+7,roofY-46+bob,x+5,roofY-36+bob);c.drawPath(horns,paint);
+            paint.setColor(0xffffd15a);c.drawCircle(x-4,roofY-31+bob,2.4f,paint);c.drawCircle(x+4,roofY-31+bob,2.4f,paint);
+            paint.setColor(0xff211522);c.drawCircle(x-4,roofY-31+bob,1.1f,paint);c.drawCircle(x+4,roofY-31+bob,1.1f,paint);
+            paint.setColor(0xff321d30);c.drawOval(x-5,roofY-25+bob,x+5,roofY-21+bob,paint);
+            paint.setColor(0xff8e4967);paint.setStrokeWidth(4.5f);paint.setStrokeCap(Paint.Cap.ROUND);
+            float ex=x+14+swing*4, ey=roofY-22+bob-swing*3;
+            c.drawLine(x+7,roofY-23+bob,ex,ey,paint);c.drawLine(ex,ey,x+17+swing*7,roofY-31+bob-swing*7,paint);
+            c.drawLine(x-7,roofY-23+bob,x-16,roofY-15+bob+(float)Math.cos(phase)*2,paint);
+            paint.setStrokeCap(Paint.Cap.BUTT);paint.setColor(0xff35213a);
+            c.drawOval(x-10,roofY-9+bob,x-2,roofY-4+bob,paint);c.drawOval(x+2,roofY-9+bob,x+10,roofY-4+bob,paint);
+            paint.setColor(0xffa65b76);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.2f);
+            Path tail=new Path();tail.moveTo(x-8,roofY-13+bob);tail.quadTo(x-21,roofY-10+bob,x-18,roofY-19+bob);c.drawPath(tail,paint);paint.setStyle(Paint.Style.FILL);
         }
         private void drawSnowfall(Canvas c){
             for(int i=0;i<70;i++){
