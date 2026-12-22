@@ -42,6 +42,22 @@ jobs:
           cp ItemzFlow-Russian/tools/make_fself.py "$ORBISDEV/bin/make_fself.py"
           chmod +x "$ORBISDEV/bin/make_fself.py"
 
+      - name: Build missing ORBISDEV system libraries
+        shell: sh
+        env:
+          ORBISDEV: /usr/local/orbisdev
+        run: |
+          set -eu
+          apk add --no-cache git
+          export PATH="$ORBISDEV/bin:$PATH"
+
+          git clone --depth 1 https://github.com/orbisdev/orbisdev-liborbis /tmp/orbisdev-liborbis
+          make -C /tmp/orbisdev-liborbis -j2
+          make -C /tmp/orbisdev-liborbis install
+
+          git clone --depth 1 https://github.com/orbisdev/orbisdev-portlibs /tmp/orbisdev-portlibs
+          make -C /tmp/orbisdev-portlibs -j2
+
       - name: Build PS4 libraries and executables
         shell: sh
         working-directory: Itemzflow-src
