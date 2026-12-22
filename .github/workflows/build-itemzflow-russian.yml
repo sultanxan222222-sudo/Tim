@@ -61,6 +61,8 @@ jobs:
           git clone --depth 1 https://github.com/orbisdev/orbisdev-orbisGl /tmp/orbisdev-orbisGl
           make -C /tmp/orbisdev-orbisGl -j2
           make -C /tmp/orbisdev-orbisGl install
+          test -f "$ORBISDEV/usr/include/orbis/orbisGl.h"
+          test -f "$ORBISDEV/usr/lib/liborbisGl.a"
 
           git clone --depth 1 https://github.com/orbisdev/orbisdev-portlibs /tmp/orbisdev-portlibs
           # Copy FreeType headers explicitly: the upstream archive target can be
