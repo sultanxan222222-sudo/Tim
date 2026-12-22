@@ -56,6 +56,12 @@ jobs:
           bash ./build.sh
           cd -
 
+          # ItemzFlow links liborbisGl and freetype-gl needs its public header.
+          # The base image and orbisdev-liborbis builder do not install this archived graphics backend.
+          git clone --depth 1 https://github.com/orbisdev/orbisdev-orbisGl /tmp/orbisdev-orbisGl
+          make -C /tmp/orbisdev-orbisGl -j2
+          make -C /tmp/orbisdev-orbisGl install
+
           git clone --depth 1 https://github.com/orbisdev/orbisdev-portlibs /tmp/orbisdev-portlibs
           make -C /tmp/orbisdev-portlibs -j2
 
