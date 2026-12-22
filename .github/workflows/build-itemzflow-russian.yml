@@ -77,6 +77,21 @@ jobs:
           test -f "$ORBISDEV/usr/include/orbis/freetype/ft2build.h"
           make -C /tmp/orbisdev-portlibs -j2
 
+      - name: Guard duplicate ORBIS libc internal header
+        shell: sh
+        env:
+          ORBISDEV: /usr/local/orbisdev
+        run: |
+          set -eu
+          header="$ORBISDEV/usr/include/orbis/libSceLibcInternal.h"
+          test -f "$header"
+          if ! grep -q '^#pragma once$' "$header"; then
+            tmp="$header.tmp"
+            { printf '#pragma once\\n'; cat "$header"; } > "$tmp"
+            mv "$tmp" "$header"
+          fi
+          grep -q '^#pragma once$' "$header"
+
       - name: Prepare SceLncUtil runtime import resolvers
         shell: sh
         working-directory: Itemzflow-src
