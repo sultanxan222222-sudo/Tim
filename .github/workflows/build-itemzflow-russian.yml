@@ -203,8 +203,10 @@ jobs:
           sed -i 's/-lorbis /-lorbisPad /g; s/-lorbisGl//g' itemz-loader/Makefile
 
           # Use liborbisLink's actual module-loader API.
-          sed -i 's/loadModulesVanilla()/orbisLinkLoadModulesVanilla()/g' itemz-daemon/source/main.cpp itemzflow/source/itemzcore_init.cpp
-          sed -i '/extern "C" void loadModulesVanilla();/d' itemzflow/source/itemzcore_init.cpp
+          sed -i 's/loadModulesVanilla()/orbisLinkLoadModulesVanilla()/g' itemz-daemon/source/main.cpp
+          # Remove the obsolete upstream prototype before renaming the call; otherwise
+          # the old void return type conflicts with orbislink.h's int declaration.
+          sed -i '/extern "C" void loadModulesVanilla();/d; s/loadModulesVanilla()/orbisLinkLoadModulesVanilla()/g' itemzflow/source/itemzcore_init.cpp
           sed -i '1i #include <orbislink.h>' itemz-daemon/source/main.cpp
           sed -i 's/-lorbisNfs /-lorbisLink -lorbisNfs /g' itemzflow/Makefile itemz-daemon/Makefile
 
