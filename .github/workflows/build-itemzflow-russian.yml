@@ -38,7 +38,9 @@ jobs:
         shell: sh
         run: |
           set -eu
-          apk add --no-cache build-base python2
+          apk add --no-cache build-base python3
+          cp ItemzFlow-Russian/tools/make_fself.py "$ORBISDEV/bin/make_fself.py"
+          chmod +x "$ORBISDEV/bin/make_fself.py"
 
       - name: Build PS4 libraries and executables
         shell: sh
@@ -48,6 +50,8 @@ jobs:
         run: |
           set -eu
           export PATH="$ORBISDEV/bin:$PATH"
+
+          sed -i 's/python2 /python3 /g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
 
           make -C external/libdumper -j2
           make -C external/libdumper install
