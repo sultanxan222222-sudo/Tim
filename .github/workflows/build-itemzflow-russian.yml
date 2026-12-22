@@ -129,21 +129,21 @@ jobs:
           shutil.copyfile(sdk / "include/ps4/stub_resolve.h", headers / "ps4/stub_resolve.h")
           shutil.copyfile(sdk / "include/sys/syscall.h", headers / "sys/syscall.h")
           (headers / "ps4/assembler.h").write_text(
-              "#pragma once\\n"
-              "#include <stdint.h>\\n"
-              "int64_t ps4AssemblerSystemCall(void);\\n"
-              "void ps4AssemblerRegisterParameterPush(void);\\n"
-              "void ps4AssemblerRegisterParameterPop(void);\\n"
+              "#pragma once\n"
+              "#include <stdint.h>\n"
+              "int64_t ps4AssemblerSystemCall(void);\n"
+              "void ps4AssemblerRegisterParameterPush(void);\n"
+              "void ps4AssemblerRegisterParameterPop(void);\n"
           )
 
           for project in ("itemzflow", "itemz-daemon", "itemz-loader"):
               source_dir = Path(project) / "source"
               source_dir.mkdir(parents=True, exist_ok=True)
               (source_dir / "lnc_import_resolver.cpp").write_text(
-                  '#include <ps4/stub.h>\\n'
-                  'Ps4StubModule(libSceSystemService);\\n'
+                  '#include <ps4/stub.h>\n'
+                  'Ps4StubModule(libSceSystemService);\n'
                   + ''.join(
-                      f'Ps4StubFunction(libSceSystemService, {name});\\n'
+                      f'Ps4StubFunction(libSceSystemService, {name});\n'
                       for name in sorted(required)
                   )
               )
