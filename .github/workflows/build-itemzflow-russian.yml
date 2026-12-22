@@ -151,18 +151,29 @@ jobs:
               "void ps4AssemblerRegisterParameterPop(void);\n"
           )
 
+          resolver_source = sources[0].read_text()
+          if "uint32_t sdkVersion=0x05050031;" not in resolver_source:
+              raise SystemExit("PS4SDK resolver sdkVersion declaration changed; inspect before patching")
+          resolver_source = resolver_source.replace(
+              "uint32_t sdkVersion=0x05050031;",
+              "static uint32_t sdkVersion=0x05050031;",
+              1,
+          )
+
           for project in ("itemzflow", "itemz-daemon", "itemz-loader"):
               source_dir = Path(project) / "source"
               source_dir.mkdir(parents=True, exist_ok=True)
               (source_dir / "lnc_import_resolver.cpp").write_text(
                   '#include <ps4/stub.h>\n'
                   'Ps4StubModule(libSceSystemService);\n'
+                  'Ps4StubModule(libkernel);\n'
                   + ''.join(
                       f'Ps4StubFunction(libSceSystemService, {name});\n'
                       for name in sorted(required)
                   )
+                  + 'Ps4StubFunction(libkernel, sceKernelGetModuleInfoByName);\n'
               )
-              shutil.copyfile(sources[0], source_dir / "ps4_stub_resolve.c")
+              (source_dir / "ps4_stub_resolve.c").write_text(resolver_source)
               shutil.copyfile(sources[1], source_dir / "ps4_stub_register.s")
               shutil.copyfile(sources[2], source_dir / "ps4_stub_syscall.s")
 
