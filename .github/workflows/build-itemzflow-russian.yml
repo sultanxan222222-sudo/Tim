@@ -155,7 +155,7 @@ jobs:
           sed -i 's/loadModulesVanilla()/orbisLinkLoadModulesVanilla()/g' itemz-daemon/source/main.cpp itemzflow/source/itemzcore_init.cpp
           sed -i '/extern "C" void loadModulesVanilla();/d' itemzflow/source/itemzcore_init.cpp
           sed -i '1i #include <orbislink.h>' itemz-daemon/source/main.cpp
-          sed -i 's/-lorbisNfs /-lorbisNfs -lorbisLink /g' itemzflow/Makefile itemz-daemon/Makefile
+          sed -i 's/-lorbisNfs /-lorbisLink -lorbisNfs /g' itemzflow/Makefile itemz-daemon/Makefile
 
           # Provide the missing isascii symbol required by this ORBISDEV libc++ build.
           for dir in itemz-daemon itemzflow; do
