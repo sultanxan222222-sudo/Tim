@@ -63,6 +63,9 @@ jobs:
           make -C /tmp/orbisdev-orbisGl install
 
           git clone --depth 1 https://github.com/orbisdev/orbisdev-portlibs /tmp/orbisdev-portlibs
+          # The upstream freetype Makefile copies headers only through its archive target.
+          make -C /tmp/orbisdev-portlibs/freetype lib/libfreetype.a
+          test -f "$ORBISDEV/usr/include/orbis/freetype/ft2build.h"
           make -C /tmp/orbisdev-portlibs -j2
 
       - name: Build PS4 libraries and executables
