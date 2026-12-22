@@ -77,6 +77,65 @@ jobs:
           test -f "$ORBISDEV/usr/include/orbis/freetype/ft2build.h"
           make -C /tmp/orbisdev-portlibs -j2
 
+      - name: Build the missing SceLncUtil import stub
+        shell: sh
+        env:
+          ORBISDEV: /usr/local/orbisdev
+        run: |
+          set -eu
+          apk add --no-cache git python3
+          export PATH="$ORBISDEV/bin:$PATH"
+          git clone --depth 1 --branch Fury https://github.com/OSM-Made/StubMaker /tmp/ps4-stubmaker
+
+          STUB_ROOT=/tmp/lncutil-stub
+          STUB_DIR="$STUB_ROOT/Libs/libSceSystemService"
+          mkdir -p "$STUB_DIR"
+          cp /tmp/ps4-stubmaker/Libs/libSceSystemService/libSceLncUtil.def "$STUB_DIR/libSceLncUtil.def"
+
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("/tmp/lncutil-stub/Libs/libSceSystemService")
+          functions, objects, tls = [], [], []
+          section = None
+          for raw in (root / "libSceLncUtil.def").read_text().splitlines():
+              line = raw.strip()
+              if not line or line.startswith(";"):
+                  continue
+              if line in ("fun:", "obj:", "tls:"):
+                  section = line[:-1]
+                  continue
+              if section == "fun":
+                  functions.append(line)
+              elif section == "obj":
+                  objects.append(line)
+              elif section == "tls":
+                  tls.append(line)
+
+          asm = []
+          for name in functions:
+              asm.extend([f".global {name}", f".type {name}, @function", f"{name}:", "    retq", ""])
+          for name in objects:
+              asm.extend([f".global {name}", f".type {name}, @object", f"{name}:", "    .byte 0", ""])
+          (root / "libSceLncUtil.S").write_text("\n".join(asm) + "\n")
+          (root / "libSceLncUtil.c").write_text("".join("__thread char " + name + "[1];\n" for name in tls))
+          emd = ["Library: libSceLncUtil {", "    export: {"]
+          emd.extend(["        " + name for name in functions + objects + tls])
+          emd.extend(["    }", "}"])
+          (root / "libSceLncUtil.emd").write_text("\n".join(emd) + "\n")
+          if not functions:
+              raise SystemExit("No SceLncUtil exports found in .def file")
+          print("Prepared", len(functions), "SceLncUtil function exports")
+          PY
+
+          clang -Wall -D__LIB__ -fno-builtin -O2 -Wno-return-type -c "$STUB_DIR/libSceLncUtil.c" -o "$STUB_DIR/libSceLncUtil.c.o"
+          clang -Wall -D__LIB__ -D__ASM__ -c "$STUB_DIR/libSceLncUtil.S" -o "$STUB_DIR/libSceLncUtil.S.o"
+          orbis-ld --oformat=prx --prx-stub-output-dir="$STUB_ROOT" --Map="$STUB_DIR/libSceLncUtil.map" -o "$STUB_ROOT/libSceSystemService.sprx" "$STUB_DIR/libSceLncUtil.c.o" "$STUB_DIR/libSceLncUtil.S.o" "$STUB_DIR/libSceLncUtil.emd"
+
+          test -s "$STUB_ROOT/libSceLncUtil_stub.a"
+          cp "$STUB_ROOT/libSceLncUtil_stub.a" "$ORBISDEV/usr/lib/libSceLncUtil_stub.a"
+          test -s "$ORBISDEV/usr/lib/libSceLncUtil_stub.a"
+
       - name: Build PS4 libraries and executables
         shell: sh
         working-directory: Itemzflow-src
@@ -87,13 +146,29 @@ jobs:
           export PATH="$ORBISDEV/bin:$PATH"
 
           sed -i 's/python2 /python3 /g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
-          sed -i 's/-lSceLncUtil_stub//g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
           # ORBISDEV builds these as separate archives; the upstream app Makefiles
           # reference a monolithic -lorbis archive that the current SDK no longer ships.
           sed -i 's/-lorbis /-lorbisNfs -lorbisPad -lorbisAudio -ldebugnet /g' itemzflow/Makefile
           sed -i 's/-lorbis /-lorbisNfs -ldebugnet /g' itemz-daemon/Makefile
-          printf '\nCompilerFlagsCpp += -include new\n' >> itemz-daemon/Makefile
 
+          # Use the actual liborbisLink module-loader API instead of an undefined local name.
+          sed -i 's/loadModulesVanilla()/orbisLinkLoadModulesVanilla()/g' itemz-daemon/source/main.cpp itemzflow/source/itemzcore_init.cpp
+          sed -i '/extern "C" void loadModulesVanilla();/d' itemzflow/source/itemzcore_init.cpp
+          sed -i '1i #include <orbislink.h>' itemz-daemon/source/main.cpp
+          sed -i 's/-lorbisNfs /-lorbisNfs -lorbisLink /g' itemzflow/Makefile itemz-daemon/Makefile
+
+          # Provide the missing isascii symbol required by this ORBISDEV libc++ build.
+          for dir in itemz-daemon itemzflow; do
+            cat > "$dir/source/orbis_compat.cpp" <<'EOF'
+          extern "C" int isascii(int c) {
+            return (static_cast<unsigned int>(c) <= 0x7fU) ? 1 : 0;
+          }
+          EOF
+          done
+
+          # Keep the upstream SceLncUtil imports and link the generated SDK stub.
+          test -s "$ORBISDEV/usr/lib/libSceLncUtil_stub.a"
+          printf '\nCompilerFlagsCpp += -include new\n' >> itemz-daemon/Makefile
           make -C external/libdumper -j2
           make -C external/libdumper install
 
