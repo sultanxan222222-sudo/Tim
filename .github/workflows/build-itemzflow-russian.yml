@@ -63,8 +63,15 @@ jobs:
           make -C /tmp/orbisdev-orbisGl install
 
           git clone --depth 1 https://github.com/orbisdev/orbisdev-portlibs /tmp/orbisdev-portlibs
-          # The upstream freetype Makefile copies headers only through its archive target.
-          make -C /tmp/orbisdev-portlibs/freetype lib/libfreetype.a
+          # Copy FreeType headers explicitly: the upstream archive target can be
+          # considered up-to-date while its SDK headers are still absent.
+          mkdir -p "$ORBISDEV/usr/include/orbis/freetype/freetype/config"
+          mkdir -p "$ORBISDEV/usr/include/orbis/freetype/freetype/internal/services"
+          cp -a /tmp/orbisdev-portlibs/freetype/include/*.h "$ORBISDEV/usr/include/orbis/freetype/"
+          cp -a /tmp/orbisdev-portlibs/freetype/include/freetype/*.h "$ORBISDEV/usr/include/orbis/freetype/freetype/"
+          cp -a /tmp/orbisdev-portlibs/freetype/include/freetype/config/*.h "$ORBISDEV/usr/include/orbis/freetype/freetype/config/"
+          cp -a /tmp/orbisdev-portlibs/freetype/include/freetype/internal/*.h "$ORBISDEV/usr/include/orbis/freetype/freetype/internal/"
+          cp -a /tmp/orbisdev-portlibs/freetype/include/freetype/internal/services/*.h "$ORBISDEV/usr/include/orbis/freetype/freetype/internal/services/"
           test -f "$ORBISDEV/usr/include/orbis/freetype/ft2build.h"
           make -C /tmp/orbisdev-portlibs -j2
 
