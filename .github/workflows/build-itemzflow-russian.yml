@@ -34,6 +34,12 @@ jobs:
           set -eu
           cp ItemzFlow-Russian/langs/8/lang.ini Itemzflow-src/App-Media-Assets/langs/8/lang.ini
 
+      - name: Install host build tools
+        shell: sh
+        run: |
+          set -eu
+          apk add --no-cache build-base python2
+
       - name: Build PS4 libraries and executables
         shell: sh
         working-directory: Itemzflow-src
