@@ -29,18 +29,18 @@ jobs:
           path: Itemzflow-src
 
       - name: Install the corrected Russian system-language file
-        shell: bash
+        shell: sh
         run: |
-          set -euo pipefail
+          set -eu
           cp ItemzFlow-Russian/langs/8/lang.ini Itemzflow-src/App-Media-Assets/langs/8/lang.ini
 
       - name: Build PS4 libraries and executables
-        shell: bash
+        shell: sh
         working-directory: Itemzflow-src
         env:
           ORBISDEV: /usr/local/orbisdev
         run: |
-          set -euo pipefail
+          set -eu
           export PATH="$ORBISDEV/bin:$PATH"
 
           make -C external/libdumper -j2
