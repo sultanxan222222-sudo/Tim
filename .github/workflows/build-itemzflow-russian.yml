@@ -122,6 +122,20 @@ jobs:
               if not source.is_file():
                   raise SystemExit("Required PS4SDK resolver source is missing: " + str(source))
 
+          headers = Path("/tmp/ps4sdk-runtime-includes")
+          (headers / "ps4").mkdir(parents=True, exist_ok=True)
+          (headers / "sys").mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(sdk / "core/include/ps4/stub.h", headers / "ps4/stub.h")
+          shutil.copyfile(sdk / "include/ps4/stub_resolve.h", headers / "ps4/stub_resolve.h")
+          shutil.copyfile(sdk / "include/sys/syscall.h", headers / "sys/syscall.h")
+          (headers / "ps4/assembler.h").write_text(
+              "#pragma once\\n"
+              "#include <stdint.h>\\n"
+              "int64_t ps4AssemblerSystemCall(void);\\n"
+              "void ps4AssemblerRegisterParameterPush(void);\\n"
+              "void ps4AssemblerRegisterParameterPop(void);\\n"
+          )
+
           for project in ("itemzflow", "itemz-daemon", "itemz-loader"):
               source_dir = Path(project) / "source"
               source_dir.mkdir(parents=True, exist_ok=True)
@@ -152,7 +166,7 @@ jobs:
           sed -i 's/python2 /python3 /g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
           sed -i 's/-lSceLncUtil_stub//g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
           for makefile in itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile; do
-            printf '\nIncludePath += -I/tmp/ps4sdk-runtime-stubs/include -I/tmp/ps4sdk-runtime-stubs/core/include\n' >> "$makefile"
+            printf '\nIncludePath += -I/tmp/ps4sdk-runtime-includes\n' >> "$makefile"
           done
 
           # ORBISDEV builds these as separate archives; the upstream app Makefiles
@@ -167,7 +181,7 @@ jobs:
           sed -i 's/-lorbisNfs /-lorbisLink -lorbisNfs /g' itemzflow/Makefile itemz-daemon/Makefile
 
           # Provide the isascii symbol missing from this ORBISDEV libc++ build.
-          for dir in itemz-daemon itemzflow; do
+          for dir in itemz-daemon itemzflow itemz-loader; do
             cat > "$dir/source/orbis_compat.cpp" <<'EOF'
           extern "C" int isascii(int c) {
             return (static_cast<unsigned int>(c) <= 0x7fU) ? 1 : 0;
