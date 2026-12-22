@@ -216,7 +216,9 @@ jobs:
           EOF
           done
 
-          printf '\nCompilerFlagsCpp += -include new\n' >> itemz-daemon/Makefile
+          for makefile in itemz-daemon/Makefile itemzflow/Makefile itemz-loader/Makefile; do
+            printf '\nCompilerFlagsCpp += -include new\n' >> "$makefile"
+          done
           make -C external/libdumper -j2
           make -C external/libdumper install
 
