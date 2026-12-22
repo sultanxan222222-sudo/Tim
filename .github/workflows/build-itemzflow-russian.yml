@@ -78,6 +78,21 @@ jobs:
           test -f "$ORBISDEV/usr/include/orbis/freetype/ft2build.h"
           make -C /tmp/orbisdev-portlibs -j2
 
+          # Build PS4-native zlib and libpng archives used by ItemzFlow's PNG export code.
+          # These are compiled with the same ORBISDEV PS4 SDK, not the host Alpine libraries.
+          git clone --depth 1 https://github.com/OpenOrbis/oosdk_libraries /tmp/oosdk-libraries
+          make -C /tmp/oosdk-libraries/zlib_partial PS4SDK="$ORBISDEV" -j2
+          make -C /tmp/oosdk-libraries/zlib_partial PS4SDK="$ORBISDEV" install
+          make -C /tmp/oosdk-libraries/libpng PS4SDK="$ORBISDEV" -j2
+          make -C /tmp/oosdk-libraries/libpng PS4SDK="$ORBISDEV" install
+          mkdir -p "$ORBISDEV/usr/include" "$ORBISDEV/usr/lib"
+          cp -a "$ORBISDEV/include/." "$ORBISDEV/usr/include/"
+          cp -a "$ORBISDEV/lib/libz.a" "$ORBISDEV/usr/lib/libz.a"
+          cp -a "$ORBISDEV/lib/libpng.a" "$ORBISDEV/usr/lib/libpng.a"
+          test -f "$ORBISDEV/usr/include/png.h"
+          test -f "$ORBISDEV/usr/lib/libpng.a"
+          test -f "$ORBISDEV/usr/lib/libz.a"
+
       - name: Guard duplicate ORBIS libc internal header
         shell: sh
         env:
@@ -199,6 +214,8 @@ jobs:
           # ORBISDEV builds these as separate archives; the upstream app Makefiles
           # reference a monolithic -lorbis archive that the current SDK no longer ships.
           sed -i 's/-lorbis /-lorbisNfs -lorbisPad -lorbisAudio -ldebugnet /g' itemzflow/Makefile
+          printf '\nIncludePath += -I%s/usr/include\n' "$ORBISDEV" >> itemzflow/Makefile
+          printf '\nLinkerFlags += -lpng -lz\n' >> itemzflow/Makefile
           sed -i 's/-lorbis /-lorbisNfs -ldebugnet /g' itemz-daemon/Makefile
           sed -i 's/-lorbis /-lorbisPad /g; s/-lorbisGl//g' itemz-loader/Makefile
 
