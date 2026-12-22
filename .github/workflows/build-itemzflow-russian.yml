@@ -48,12 +48,13 @@ jobs:
           ORBISDEV: /usr/local/orbisdev
         run: |
           set -eu
-          apk add --no-cache git
+          apk add --no-cache git bash
           export PATH="$ORBISDEV/bin:$PATH"
 
           git clone --depth 1 https://github.com/orbisdev/orbisdev-liborbis /tmp/orbisdev-liborbis
-          make -C /tmp/orbisdev-liborbis -j2
-          make -C /tmp/orbisdev-liborbis install
+          cd /tmp/orbisdev-liborbis
+          bash ./build.sh
+          cd -
 
           git clone --depth 1 https://github.com/orbisdev/orbisdev-portlibs /tmp/orbisdev-portlibs
           make -C /tmp/orbisdev-portlibs -j2
