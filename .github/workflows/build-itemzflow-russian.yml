@@ -1,0 +1,74 @@
+name: Build Russian ItemzFlow PKG
+
+on:
+  push:
+    branches:
+      - itemzflow-russian
+    paths:
+      - ".github/workflows/build-itemzflow-russian.yml"
+      - "ItemzFlow-Russian/langs/8/lang.ini"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    container:
+      image: orbisdev/orbisdev:latest
+    steps:
+      - name: Checkout packaging branch
+        uses: actions/checkout@v4
+
+      - name: Checkout original ItemzFlow source
+        uses: actions/checkout@v4
+        with:
+          repository: LightningMods/Itemzflow
+          ref: main
+          path: Itemzflow-src
+
+      - name: Install the corrected Russian system-language file
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp ItemzFlow-Russian/langs/8/lang.ini Itemzflow-src/App-Media-Assets/langs/8/lang.ini
+
+      - name: Build PS4 libraries and executables
+        shell: bash
+        working-directory: Itemzflow-src
+        env:
+          ORBISDEV: /usr/local/orbisdev
+        run: |
+          set -euo pipefail
+          export PATH="$ORBISDEV/bin:$PATH"
+
+          make -C external/libdumper -j2
+          make -C external/libdumper install
+
+          make -C external/libfuse -j2
+          make -C external/libfuse install
+
+          make -C external/taglib -j2
+          make -C external/taglib install
+
+          make -C itemz-daemon -j2
+          make -C itemz-daemon oelf
+          make -C itemz-daemon eboot
+
+          make -C itemz-loader -j2
+          make -C itemz-loader oelf
+          make -C itemz-loader eboot
+
+          make -C itemzflow -j2
+          make -C itemzflow oelf
+          make -C itemzflow eboot
+          make -C itemzflow pkg_build
+
+      - name: Publish the generated PS4 PKG
+        uses: actions/upload-artifact@v4
+        with:
+          name: ItemzFlow-Russian-PS4-PKG
+          path: Itemzflow-src/itemzflow/*.pkg
+          if-no-files-found: error
+          retention-days: 14
