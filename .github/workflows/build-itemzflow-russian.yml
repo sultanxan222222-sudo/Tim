@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/build-itemzflow-russian.yml"
       - "ItemzFlow-Russian/langs/8/lang.ini"
+      - "ItemzFlow-Russian/tools/make_fself.py"
   workflow_dispatch:
 
 permissions:
