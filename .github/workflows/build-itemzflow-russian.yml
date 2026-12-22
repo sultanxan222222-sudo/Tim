@@ -69,6 +69,7 @@ jobs:
           export PATH="$ORBISDEV/bin:$PATH"
 
           sed -i 's/python2 /python3 /g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
+          sed -i 's/-lSceLncUtil_stub//g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
           printf '\nCompilerFlagsCpp += -include new\n' >> itemz-daemon/Makefile
 
           make -C external/libdumper -j2
