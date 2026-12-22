@@ -1,19 +1,19 @@
+#!/usr/bin/env python3
 # PS4 make_fself.py — Python 3 compatibility copy
 
-This file is based on `tools/make_fself.py` from MangoScango/unified-fpkger
-(commit blob SHA: 8d5a57f093cf4f68e9d17804f6f3d86f6ff8c335), itself a
-Python 3 mechanical port of OpenOrbis' make_fself.py.
+# This file is based on `tools/make_fself.py` from MangoScango/unified-fpkger
+# (commit blob SHA: 8d5a57f093cf4f68e9d17804f6f3d86f6ff8c335), itself a
+# Python 3 mechanical port of OpenOrbis' make_fself.py.
 
-Upstream: https://github.com/MangoScango/unified-fpkger
-Original script source: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain
+# Upstream: https://github.com/MangoScango/unified-fpkger
+# Original script source: https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain
 
-Changes from the upstream Python 2 script are documented in the source header.
-The script is used only as a host-side build utility to convert the generated
-OELF files to PS4 SELF files; it does not change ItemzFlow application code.
-The original project Makefiles are adjusted only in the temporary CI checkout
-to invoke this Python 3 script instead of the unavailable Python 2 interpreter.
+# Changes from the upstream Python 2 script are documented in the source header.
+# The script is used only as a host-side build utility to convert the generated
+# OELF files to PS4 SELF files; it does not change ItemzFlow application code.
+# The original project Makefiles are adjusted only in the temporary CI checkout
+# to invoke this Python 3 script instead of the unavailable Python 2 interpreter.
 
-#!/usr/bin/env python3
 # make_fself.py - Fake-signed ELF (fSELF) maker for PS4.
 #
 # This is the canonical OpenOrbis PS4 Toolchain make_fself.py
