@@ -44,6 +44,7 @@ jobs:
           curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
           bash /tmp/dotnet-install.sh --channel 8.0 --install-dir /usr/share/dotnet
           export DOTNET_ROOT=/usr/share/dotnet
+          ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet
           export PATH="$DOTNET_ROOT:$PATH"
           dotnet --info
           cp ItemzFlow-Russian/tools/make_fself.py "$ORBISDEV/bin/make_fself.py"
