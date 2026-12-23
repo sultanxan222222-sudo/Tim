@@ -207,6 +207,10 @@ jobs:
 
           sed -i 's/python2 /python3 /g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
           sed -i 's/-lSceLncUtil_stub//g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
+          # These three Sony SDK archives are not present in the open ORBISDEV image.
+          # Omit the unavailable optional libraries; the linker will expose any genuinely
+          # required symbols rather than failing before symbol resolution.
+          sed -i 's/-lSceShellCoreUtil_stub//g; s/-lSceSaveData_stub//g; s/-lSceShellUIUtil_stub//g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
           for makefile in itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile; do
             printf '\nIncludePath += -I/tmp/ps4sdk-runtime-includes\n' >> "$makefile"
           done
@@ -227,14 +231,7 @@ jobs:
           sed -i '1i #include <orbislink.h>' itemz-daemon/source/main.cpp
           sed -i 's/-lorbisNfs /-lorbisLink -lorbisNfs /g' itemzflow/Makefile itemz-daemon/Makefile
 
-          # Provide the isascii symbol missing from this ORBISDEV libc++ build.
-          for dir in itemz-daemon itemzflow itemz-loader; do
-            cat > "$dir/source/orbis_compat.cpp" <<'EOF'
-          extern "C" int isascii(int c) {
-            return (static_cast<unsigned int>(c) <= 0x7fU) ? 1 : 0;
-          }
-          EOF
-          done
+          # ItemzFlow already defines isascii in GLES2_itemzflow.cpp; do not add a duplicate symbol.
 
           for makefile in itemz-daemon/Makefile itemzflow/Makefile itemz-loader/Makefile; do
             printf '\nCompilerFlagsCpp += -include new\n' >> "$makefile"
