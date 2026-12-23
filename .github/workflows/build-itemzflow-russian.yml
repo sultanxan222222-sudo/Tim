@@ -40,7 +40,6 @@ jobs:
         run: |
           set -eu
           apk add --no-cache build-base python3 bash curl icu-libs krb5-libs libgcc libintl libssl3 libstdc++ zlib
-          # pkgTool is a .NET application; install the SDK in this Alpine build container.
           curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
           bash /tmp/dotnet-install.sh --channel 8.0 --install-dir /usr/share/dotnet
           export DOTNET_ROOT=/usr/share/dotnet
@@ -64,8 +63,6 @@ jobs:
           bash ./build.sh
           cd -
 
-          # ItemzFlow links liborbisGl and freetype-gl needs its public header.
-          # The base image and orbisdev-liborbis builder do not install this archived graphics backend.
           git clone --depth 1 https://github.com/orbisdev/orbisdev-orbisGl /tmp/orbisdev-orbisGl
           make -C /tmp/orbisdev-orbisGl -j2
           make -C /tmp/orbisdev-orbisGl install
@@ -73,8 +70,6 @@ jobs:
           test -f "$ORBISDEV/usr/lib/liborbisGl.a"
 
           git clone --depth 1 https://github.com/orbisdev/orbisdev-portlibs /tmp/orbisdev-portlibs
-          # Copy FreeType headers explicitly: the upstream archive target can be
-          # considered up-to-date while its SDK headers are still absent.
           mkdir -p "$ORBISDEV/usr/include/orbis/freetype/freetype/config"
           mkdir -p "$ORBISDEV/usr/include/orbis/freetype/freetype/internal/services"
           cp -a /tmp/orbisdev-portlibs/freetype/include/*.h "$ORBISDEV/usr/include/orbis/freetype/"
@@ -85,8 +80,6 @@ jobs:
           test -f "$ORBISDEV/usr/include/orbis/freetype/ft2build.h"
           make -C /tmp/orbisdev-portlibs -j2
 
-          # Build PS4-native zlib and libpng archives used by ItemzFlow's PNG export code.
-          # These are compiled with the same ORBISDEV PS4 SDK, not the host Alpine libraries.
           git clone --depth 1 https://github.com/OpenOrbis/oosdk_libraries /tmp/oosdk-libraries
           make -C /tmp/oosdk-libraries/zlib_partial PS4SDK="$ORBISDEV" -j2
           make -C /tmp/oosdk-libraries/zlib_partial PS4SDK="$ORBISDEV" install
@@ -189,11 +182,11 @@ jobs:
           shutil.copyfile(sdk / "include/ps4/stub_resolve.h", headers / "ps4/stub_resolve.h")
           shutil.copyfile(sdk / "include/sys/syscall.h", headers / "sys/syscall.h")
           (headers / "ps4/assembler.h").write_text(
-              "#pragma once\n"
-              "#include <stdint.h>\n"
-              "int64_t ps4AssemblerSystemCall(void);\n"
-              "void ps4AssemblerRegisterParameterPush(void);\n"
-              "void ps4AssemblerRegisterParameterPop(void);\n"
+              "#pragma once\\n"
+              "#include <stdint.h>\\n"
+              "int64_t ps4AssemblerSystemCall(void);\\n"
+              "void ps4AssemblerRegisterParameterPush(void);\\n"
+              "void ps4AssemblerRegisterParameterPop(void);\\n"
           )
 
           resolver_source = sources[0].read_text()
@@ -209,19 +202,19 @@ jobs:
               source_dir = Path(project) / "source"
               source_dir.mkdir(parents=True, exist_ok=True)
               (source_dir / "lnc_import_resolver.cpp").write_text(
-                  '#include <ps4/stub.h>\n'
-                  'Ps4StubModule(libSceSystemService);\n'
-                  'Ps4StubModule(libkernel);\n'
+                  '#include <ps4/stub.h>\\n'
+                  'Ps4StubModule(libSceSystemService);\\n'
+                  'Ps4StubModule(libkernel);\\n'
                   + ''.join(
-                      f'Ps4StubFunction(libSceSystemService, {name});\n'
+                      f'Ps4StubFunction(libSceSystemService, {name});\\n'
                       for name in sorted(required | shell_core_required)
                   )
-                  + 'Ps4StubModule(libSceShellUIUtil);\n'
+                  + 'Ps4StubModule(libSceShellUIUtil);\\n'
                   + ''.join(
-                      f'Ps4StubFunction(libSceShellUIUtil, {name});\n'
+                      f'Ps4StubFunction(libSceShellUIUtil, {name});\\n'
                       for name in sorted(shell_ui_required)
                   )
-                  + 'Ps4StubFunction(libkernel, sceKernelGetModuleInfoByName);\n'
+                  + 'Ps4StubFunction(libkernel, sceKernelGetModuleInfoByName);\\n'
               )
               (source_dir / "ps4_stub_resolve.c").write_text(resolver_source)
               shutil.copyfile(sources[1], source_dir / "ps4_stub_register.s")
@@ -235,65 +228,23 @@ jobs:
         working-directory: Itemzflow-src
         env:
           ORBISDEV: /usr/local/orbisdev
+          DOTNET_ROOT: /usr/share/dotnet
+          DOTNET_ROLL_FORWARD: Major
         run: |
           set -eu
-          export PATH="$ORBISDEV/bin:$PATH"
-
-          sed -i 's/python2 /python3 /g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
-          sed -i 's/-lSceLncUtil_stub//g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
-          # These three Sony SDK archives are not present in the open ORBISDEV image.
-          # Omit the unavailable optional libraries; the linker will expose any genuinely
-          # required symbols rather than failing before symbol resolution.
-          sed -i 's/-lSceShellCoreUtil_stub//g; s/-lSceSaveData_stub//g; s/-lSceShellUIUtil_stub//g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
-          for makefile in itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile; do
-            printf '\nIncludePath += -I/tmp/ps4sdk-runtime-includes\n' >> "$makefile"
-          done
-
-          # ORBISDEV builds these as separate archives; the upstream app Makefiles
-          # reference a monolithic -lorbis archive that the current SDK no longer ships.
-          sed -i 's/-lorbis /-lorbisNfs -lorbisPad -lorbisAudio -ldebugnet /g' itemzflow/Makefile
-          printf '\nIncludePath += -I%s/usr/include\n' "$ORBISDEV" >> itemzflow/Makefile
-          printf '\nLinkerFlags += -lpng -lz\n' >> itemzflow/Makefile
-          sed -i 's/-lorbis /-lorbisNfs -ldebugnet /g' itemz-daemon/Makefile
-          sed -i 's/-lorbis /-lorbisPad /g; s/-lorbisGl//g' itemz-loader/Makefile
-
-          # Use liborbisLink's actual module-loader API.
-          sed -i 's/loadModulesVanilla()/orbisLinkLoadModulesVanilla()/g' itemz-daemon/source/main.cpp
-          # Remove the obsolete upstream prototype before renaming the call; otherwise
-          # the old void return type conflicts with orbislink.h's int declaration.
-          sed -i '/extern "C" void loadModulesVanilla();/d; s/loadModulesVanilla()/orbisLinkLoadModulesVanilla()/g' itemzflow/source/itemzcore_init.cpp
-          sed -i '1i #include <orbislink.h>' itemz-daemon/source/main.cpp
-          sed -i 's/-lorbisNfs /-lorbisLink -lorbisNfs /g' itemzflow/Makefile itemz-daemon/Makefile
-
-          # ItemzFlow already defines isascii in GLES2_itemzflow.cpp; do not add a duplicate symbol.
-          # The daemon links ORBISDEV libc++ but its C library lacks isascii.
-          # Supply the compatibility symbol only to the daemon (the main app defines its own).
-          cat > itemz-daemon/source/orbis_compat.cpp <<'EOF'
-          extern "C" int isascii(int value) {
-              return value >= 0 && value <= 0x7f;
-          }
-          EOF
-
-          for makefile in itemz-daemon/Makefile itemzflow/Makefile itemz-loader/Makefile; do
-            printf '\nCompilerFlagsCpp += -include new\n' >> "$makefile"
-          done
+          export PATH="$ORBISDEV/bin:$DOTNET_ROOT:$PATH"
           make -C external/libdumper -j2
           make -C external/libdumper install
-
           make -C external/libfuse -j2
           make -C external/libfuse install
-
           make -C external/taglib -j2
           make -C external/taglib install
-
           make -C itemz-daemon -j2
           make -C itemz-daemon oelf
           make -C itemz-daemon eboot
-
           make -C itemz-loader -j2
           make -C itemz-loader oelf
           make -C itemz-loader eboot
-
           make -C itemzflow -j2
           make -C itemzflow oelf
           make -C itemzflow eboot
