@@ -233,18 +233,62 @@ jobs:
         run: |
           set -eu
           export PATH="$ORBISDEV/bin:$DOTNET_ROOT:$PATH"
+
+          sed -i 's/python2 /python3 /g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
+          sed -i 's/-lSceLncUtil_stub//g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
+          # These three Sony SDK archives are not present in the open ORBISDEV image.
+          # Omit the unavailable optional libraries; the linker will expose any genuinely
+          # required symbols rather than failing before symbol resolution.
+          sed -i 's/-lSceShellCoreUtil_stub//g; s/-lSceSaveData_stub//g; s/-lSceShellUIUtil_stub//g' itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile
+          for makefile in itemzflow/Makefile itemz-daemon/Makefile itemz-loader/Makefile; do
+            printf '\nIncludePath += -I/tmp/ps4sdk-runtime-includes\n' >> "$makefile"
+          done
+
+          # ORBISDEV builds these as separate archives; the upstream app Makefiles
+          # reference a monolithic -lorbis archive that the current SDK no longer ships.
+          sed -i 's/-lorbis /-lorbisNfs -lorbisPad -lorbisAudio -ldebugnet /g' itemzflow/Makefile
+          printf '\nIncludePath += -I%s/usr/include\n' "$ORBISDEV" >> itemzflow/Makefile
+          printf '\nLinkerFlags += -lpng -lz\n' >> itemzflow/Makefile
+          sed -i 's/-lorbis /-lorbisNfs -ldebugnet /g' itemz-daemon/Makefile
+          sed -i 's/-lorbis /-lorbisPad /g; s/-lorbisGl//g' itemz-loader/Makefile
+
+          # Use liborbisLink's actual module-loader API.
+          sed -i 's/loadModulesVanilla()/orbisLinkLoadModulesVanilla()/g' itemz-daemon/source/main.cpp
+          # Remove the obsolete upstream prototype before renaming the call; otherwise
+          # the old void return type conflicts with orbislink.h's int declaration.
+          sed -i '/extern "C" void loadModulesVanilla();/d; s/loadModulesVanilla()/orbisLinkLoadModulesVanilla()/g' itemzflow/source/itemzcore_init.cpp
+          sed -i '1i #include <orbislink.h>' itemz-daemon/source/main.cpp
+          sed -i 's/-lorbisNfs /-lorbisLink -lorbisNfs /g' itemzflow/Makefile itemz-daemon/Makefile
+
+          # ItemzFlow already defines isascii in GLES2_itemzflow.cpp; do not add a duplicate symbol.
+          # The daemon links ORBISDEV libc++ but its C library lacks isascii.
+          # Supply the compatibility symbol only to the daemon (the main app defines its own).
+          cat > itemz-daemon/source/orbis_compat.cpp <<'EOF'
+          extern "C" int isascii(int value) {
+              return value >= 0 && value <= 0x7f;
+          }
+          EOF
+
+          for makefile in itemz-daemon/Makefile itemzflow/Makefile itemz-loader/Makefile; do
+            printf '\nCompilerFlagsCpp += -include new\n' >> "$makefile"
+          done
           make -C external/libdumper -j2
           make -C external/libdumper install
+
           make -C external/libfuse -j2
           make -C external/libfuse install
+
           make -C external/taglib -j2
           make -C external/taglib install
+
           make -C itemz-daemon -j2
           make -C itemz-daemon oelf
           make -C itemz-daemon eboot
+
           make -C itemz-loader -j2
           make -C itemz-loader oelf
           make -C itemz-loader eboot
+
           make -C itemzflow -j2
           make -C itemzflow oelf
           make -C itemzflow eboot
