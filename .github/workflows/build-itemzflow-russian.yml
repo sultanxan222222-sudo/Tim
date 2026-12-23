@@ -232,6 +232,13 @@ jobs:
           sed -i 's/-lorbisNfs /-lorbisLink -lorbisNfs /g' itemzflow/Makefile itemz-daemon/Makefile
 
           # ItemzFlow already defines isascii in GLES2_itemzflow.cpp; do not add a duplicate symbol.
+          # The daemon links ORBISDEV libc++ but its C library lacks isascii.
+          # Supply the compatibility symbol only to the daemon (the main app defines its own).
+          cat > itemz-daemon/source/orbis_compat.cpp <<'EOF'
+          extern "C" int isascii(int value) {
+              return value >= 0 && value <= 0x7f;
+          }
+          EOF
 
           for makefile in itemz-daemon/Makefile itemzflow/Makefile itemz-loader/Makefile; do
             printf '\nCompilerFlagsCpp += -include new\n' >> "$makefile"
