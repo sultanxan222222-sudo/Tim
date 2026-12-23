@@ -39,10 +39,10 @@ jobs:
         shell: sh
         run: |
           set -eu
-          apk add --no-cache build-base python3 curl icu-libs krb5-libs libgcc libintl libssl3 libstdc++ zlib
+          apk add --no-cache build-base python3 bash curl icu-libs krb5-libs libgcc libintl libssl3 libstdc++ zlib
           # pkgTool is a .NET application; install the SDK in this Alpine build container.
           curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
-          sh /tmp/dotnet-install.sh --channel 8.0 --install-dir /usr/share/dotnet
+          bash /tmp/dotnet-install.sh --channel 8.0 --install-dir /usr/share/dotnet
           export DOTNET_ROOT=/usr/share/dotnet
           export PATH="$DOTNET_ROOT:$PATH"
           dotnet --info
