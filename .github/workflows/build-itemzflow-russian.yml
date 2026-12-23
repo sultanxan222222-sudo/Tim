@@ -127,6 +127,8 @@ jobs:
               "sceLncUtilGetAppId",
               "sceLncUtilGetAppTitleId",
           }
+          shell_core_required = {"sceShellCoreUtilRequestEjectDevice"}
+          shell_ui_required = {"sceShellUIUtilInitialize", "sceShellUIUtilLaunchByUri"}
           functions = []
           section = None
           for raw in definition.read_text().splitlines():
@@ -142,6 +144,26 @@ jobs:
           missing = sorted(required.difference(functions))
           if missing:
               raise SystemExit("Required LncUtil exports missing from SDK definition: " + ", ".join(missing))
+
+          def read_exports(path):
+              exports = []
+              section = None
+              for raw in path.read_text().splitlines():
+                  line = raw.strip()
+                  if not line or line.startswith(";"):
+                      continue
+                  if line in ("fun:", "obj:", "tls:"):
+                      section = line[:-1]
+                  elif section == "fun":
+                      exports.append(line.split("=", 1)[0].strip())
+              return set(exports)
+
+          shell_core_def = Path("/tmp/ps4-stubmaker/Libs/libSceSystemService/libSceShellCoreUtil.def")
+          shell_ui_def = Path("/tmp/ps4-stubmaker/Libs/libSceShellUIUtil/libSceShellUIUtil.def")
+          if not shell_core_required.issubset(read_exports(shell_core_def)):
+              raise SystemExit("Required ShellCoreUtil export missing from StubMaker definition")
+          if not shell_ui_required.issubset(read_exports(shell_ui_def)):
+              raise SystemExit("Required ShellUIUtil exports missing from StubMaker definition")
 
           sdk = Path("/tmp/ps4sdk-runtime-stubs")
           sources = (
@@ -185,7 +207,12 @@ jobs:
                   'Ps4StubModule(libkernel);\n'
                   + ''.join(
                       f'Ps4StubFunction(libSceSystemService, {name});\n'
-                      for name in sorted(required)
+                      for name in sorted(required | shell_core_required)
+                  )
+                  + 'Ps4StubModule(libSceShellUIUtil);\n'
+                  + ''.join(
+                      f'Ps4StubFunction(libSceShellUIUtil, {name});\n'
+                      for name in sorted(shell_ui_required)
                   )
                   + 'Ps4StubFunction(libkernel, sceKernelGetModuleInfoByName);\n'
               )
@@ -193,7 +220,7 @@ jobs:
               shutil.copyfile(sources[1], source_dir / "ps4_stub_register.s")
               shutil.copyfile(sources[2], source_dir / "ps4_stub_syscall.s")
 
-          print("Prepared runtime resolvers for: " + ", ".join(sorted(required)))
+          print("Prepared runtime resolvers for: " + ", ".join(sorted(required | shell_core_required | shell_ui_required)))
           PY
 
       - name: Build PS4 libraries and executables
