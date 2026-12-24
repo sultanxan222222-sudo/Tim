@@ -16,7 +16,7 @@ static const uint8_t FONT[][5]={
 static void txt(Scene2D*s,const char*t,int x,int y,int scale,Color color){
  for(int n=0;t[n];++n){char ch=t[n];if(ch>='a'&&ch<='z')ch=(char)(ch-'a'+'A');const uint8_t*g=0;
  if(ch>='A'&&ch<='Z')g=FONT[ch-'A'];else if(ch>='0'&&ch<='9')g=FONT[26+ch-'0'];
- if(g)for(int c=0;c<5;c++)for(int r=0;r<7;r++)if((g[c]>>r)&1)rect(s,x+c*scale,y+r*scale,scale,scale,color);
+ if(g){for(int c=0;c<5;c++)for(int r=0;r<7;r++)if((g[c]>>r)&1)rect(s,x+c*scale,y+r*scale,scale,scale,color);}
  else if(ch==':'){rect(s,x,y+scale,scale,scale,color);rect(s,x,y+4*scale,scale,scale,color);}
  else if(ch=='-')rect(s,x,y+3*scale,4*scale,scale,color);
  else if(ch=='.')rect(s,x,y+6*scale,scale,scale,color);
