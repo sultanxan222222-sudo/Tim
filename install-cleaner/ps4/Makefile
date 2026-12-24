@@ -48,7 +48,11 @@ sce_sys/param.sfo: Makefile
 	$(PKGTOOLS)/PkgTool.Core sfo_setentry $@ VERSION --type Utf8 --maxsize 8 --value '$(VERSION)'
 pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png
 	@printf '<?xml version="1.0"?>\n' > $@
-	@printf '<psproject fmt="gp4" version="1000"><volume><volume_type>pkg_ps4_app</volume_type><volume_id>PS4VOLUME</volume_id><package content_id="$(CONTENT_ID)" passcode="00000000000000000000000000000000" storage_type="digital50" app_type="full" /></volume><files img_no="0"><file targ_path="eboot.bin" orig_path="eboot.bin" /><file targ_path="sce_sys/param.sfo" orig_path="sce_sys/param.sfo" /><file targ_path="sce_sys/icon0.png" orig_path="sce_sys/icon0.png" /></files><rootdir><dir targ_name="sce_sys" /></rootdir></psproject>\n' >> $@
+	@printf '<psproject fmt="gp4" version="1000">\n' >> $@
+	@printf '<volume><volume_type>pkg_ps4_app</volume_type><volume_id>PS4VOLUME</volume_id><volume_ts>2026-01-01 00:00:00</volume_ts><package content_id="$(CONTENT_ID)" passcode="00000000000000000000000000000000" storage_type="digital50" app_type="full" />\n' >> $@
+	@printf '<chunk_info chunk_count="1" scenario_count="1"><chunks><chunk id="0" layer_no="0" label="Chunk #0" /></chunks><scenarios default_id="0"><scenario id="0" type="sp" initial_chunk_count="1" label="Scenario #0">0</scenario></scenarios></chunk_info></volume>\n' >> $@
+	@printf '<files img_no="0"><file targ_path="eboot.bin" orig_path="eboot.bin" /><file targ_path="sce_sys/param.sfo" orig_path="sce_sys/param.sfo" /><file targ_path="sce_sys/icon0.png" orig_path="sce_sys/icon0.png" /></files>\n' >> $@
+	@printf '<rootdir><dir targ_name="sce_sys"><dir targ_name="about" /></dir></rootdir></psproject>\n' >> $@
 	grep -q 'content_id="$(CONTENT_ID)"' $@
 $(CONTENT_ID).pkg: pkg.gp4
 	$(PKGTOOLS)/PkgTool.Core pkg_build $< .
