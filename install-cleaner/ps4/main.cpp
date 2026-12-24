@@ -55,5 +55,5 @@ int main(){
  txt(scene,"UNKNOWN ITEMS ARE NOT SAFE TO REMOVE",115,970,2,muted);
  scene->SubmitFlip(frame);scene->FrameWait(frame);scene->FrameBufferSwap();++frame;
  }
- if(pad>=0)scePadClose(pad);scePadEnd();delete scene;return 0;
+ if(pad>=0)scePadClose(pad);delete scene;return 0;
 }
