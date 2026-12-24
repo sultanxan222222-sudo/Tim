@@ -27,11 +27,10 @@ static bool contains_parent_component(const char *path) {
 bool ic_path_is_temporary_root(const char *path) {
     if (!path || contains_parent_component(path)) return false;
 
-    /* Only these roots may be considered later, and only with transaction
-       evidence. Being inside one of them does not by itself mean "delete". */
+    /* Download storage is scan-only: downloaded-but-uninstalled PKGs and
+       NULL_store payloads must not be mistaken for failed-install residue. */
     return has_prefix_component(path, "/user/temp") ||
-           has_prefix_component(path, "/user/app_tmp") ||
-           has_prefix_component(path, "/user/download");
+           has_prefix_component(path, "/user/app_tmp");
 }
 
 bool ic_path_is_protected(const char *path) {
@@ -39,6 +38,7 @@ bool ic_path_is_protected(const char *path) {
         "/user/home",       /* saves, profiles and user data */
         "/user/app",        /* installed applications */
         "/user/patch",      /* installed updates */
+        "/user/download",   /* downloads and not-yet-installed packages */
         "/system",
         "/system_ex",
         "/system_data",
@@ -52,8 +52,6 @@ bool ic_path_is_protected(const char *path) {
 
     if (!path || contains_parent_component(path)) return true;
 
-    /* A package file is always a user download unless separately handled by
-       the user. Never delete PKG files as failed-install residue. */
     {
         size_t n = strlen(path);
         if (n >= 4 && strcmp(path + n - 4, ".pkg") == 0) return true;
