@@ -53,3 +53,8 @@
 ## Важное ограничение
 
 Системные базы PS4 (включая app/content metadata) на первом этапе только читаются и резервируются. Приложение не будет переписывать их, запускать перестроение базы или удалять неизвестные системные каталоги. Нельзя обещать, что простое удаление файлов исправит любую ошибку установщика.
+
+
+### PS4 diagnostic package build
+
+The PS4 target uses the OpenOrbis `create-fself` and `create-gp4` helpers. The GitHub Actions workflow builds both helpers, compiles the diagnostic executable, packages it, and checks that the resulting PKG is non-empty. A successful CI artifact is required before calling the package installable.
