@@ -292,6 +292,9 @@ jobs:
           make -C itemzflow -j2
           make -C itemzflow oelf
           make -C itemzflow eboot
+          # The upstream GP4 lists assets/vapps.db, but that PS5-only asset is absent from the PS4 source checkout.
+          # Exclude only that missing PS5 asset from this PS4 package manifest.
+          sed -i '/targ_path="assets\/vapps.db"/d' App-Media-Assets/itemzflow.gp4
           make -C itemzflow pkg_build
 
       - name: Publish the generated PS4 PKG
