@@ -41,7 +41,7 @@ static int scan_dir(const char *dir, unsigned depth, unsigned max_depth,
         if (lstat(full, &st) != 0) continue;
 
         memset(&entry, 0, sizeof(entry));
-        strncpy(entry.path, full, sizeof(entry.path) - 1);
+        memcpy(entry.path, full, strlen(full) + 1);
         entry.size_bytes = S_ISREG(st.st_mode) ? (uint64_t)st.st_size : 0;
         entry.modified_time = (int64_t)st.st_mtime;
         entry.depth = depth + 1;
@@ -53,7 +53,7 @@ static int scan_dir(const char *dir, unsigned depth, unsigned max_depth,
         else entry.type = IC_SCAN_OTHER;
 
         ++(*seen);
-        if (callback && !callback(&entry, userdata)) {
+        if (!callback(&entry, userdata)) {
             closedir(handle);
             return 0;
         }
