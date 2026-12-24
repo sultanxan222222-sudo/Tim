@@ -25,6 +25,12 @@ jobs:
           mkdir -p install-cleaner/ps4/tools
           cd /tmp/create-fself/cmd/create-fself
           go build -modfile=go-linux.mod -o "$GITHUB_WORKSPACE/install-cleaner/ps4/tools/create-fself" .
+      - name: Build create-gp4 helper
+        run: |
+          git clone --depth 1 https://github.com/OpenOrbis/create-gp4.git /tmp/create-gp4
+          mkdir -p install-cleaner/ps4/tools
+          cd /tmp/create-gp4/cmd/create-gp4
+          go build -o "$GITHUB_WORKSPACE/install-cleaner/ps4/tools/create-gp4" .
       - name: Generate icon
         run: python3 native/ps4/scripts/make_icon.py install-cleaner/ps4/sce_sys/icon0.png
       - name: Build PKG with OpenOrbis
