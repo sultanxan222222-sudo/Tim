@@ -9,6 +9,8 @@ LD          := ld.lld
 PLATFORM    := ../../native/ps4/platform
 INTDIR      := build
 PKGTOOLS    := $(TOOLCHAIN)/bin/linux
+RUNTIME_MODULES := sce_module/libc.prx sce_module/libSceFios2.prx
+ABOUT_ASSET := sce_sys/about/right.sprx
 
 CFLAGS      := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -c -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include
 CXXFLAGS    := $(CFLAGS) -isystem $(TOOLCHAIN)/include/c++/v1 -I$(PLATFORM) -I../src
@@ -59,11 +61,15 @@ sce_sys/param.sfo: Makefile
 	$(PKGTOOLS)/PkgTool.Core sfo_setentry $@ TITLE_ID --type Utf8 --maxsize 12 --value '$(TITLE_ID)'
 	$(PKGTOOLS)/PkgTool.Core sfo_setentry $@ VERSION --type Utf8 --maxsize 8 --value '$(VERSION)'
 
-# Explicit GP4 avoids create-gp4 rootdir omissions that can produce PKGs rejected by PS4.
-pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png
+# Explicit GP4 keeps the root tree complete. Include OpenOrbis runtime stubs
+# that the PS4 loader expects in sce_module for this homebrew runtime.
+pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png $(ABOUT_ASSET) $(RUNTIME_MODULES)
 	test -s eboot.bin
 	test -s sce_sys/param.sfo
 	test -s sce_sys/icon0.png
+	test -s $(ABOUT_ASSET)
+	test -s sce_module/libc.prx
+	test -s sce_module/libSceFios2.prx
 	@printf '<?xml version="1.0"?>\n' > $@
 	@printf '<psproject fmt="gp4" version="1000">\n' >> $@
 	@printf '\t<volume>\n' >> $@
@@ -77,14 +83,20 @@ pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png
 	@printf '\t\t<file targ_path="eboot.bin" orig_path="eboot.bin" />\n' >> $@
 	@printf '\t\t<file targ_path="sce_sys/param.sfo" orig_path="sce_sys/param.sfo" />\n' >> $@
 	@printf '\t\t<file targ_path="sce_sys/icon0.png" orig_path="sce_sys/icon0.png" />\n' >> $@
+	@printf '\t\t<file targ_path="sce_sys/about/right.sprx" orig_path="sce_sys/about/right.sprx" />\n' >> $@
+	@printf '\t\t<file targ_path="sce_module/libc.prx" orig_path="sce_module/libc.prx" />\n' >> $@
+	@printf '\t\t<file targ_path="sce_module/libSceFios2.prx" orig_path="sce_module/libSceFios2.prx" />\n' >> $@
 	@printf '\t</files>\n' >> $@
-	@printf '\t<rootdir><dir targ_name="sce_sys"><dir targ_name="about" /></dir></rootdir>\n' >> $@
+	@printf '\t<rootdir><dir targ_name="sce_module"/><dir targ_name="sce_sys"><dir targ_name="about"/></dir></rootdir>\n' >> $@
 	@printf '</psproject>\n' >> $@
 	test -s $@
 	grep -q 'content_id="$(CONTENT_ID)"' $@
 	grep -q 'targ_path="eboot.bin"' $@
 	grep -q 'targ_path="sce_sys/param.sfo"' $@
 	grep -q 'targ_path="sce_sys/icon0.png"' $@
+	grep -q 'targ_path="sce_sys/about/right.sprx"' $@
+	grep -q 'targ_path="sce_module/libc.prx"' $@
+	grep -q 'targ_path="sce_module/libSceFios2.prx"' $@
 	grep -q '<rootdir>' $@
 
 $(CONTENT_ID).pkg: pkg.gp4
@@ -94,6 +106,8 @@ $(CONTENT_ID).pkg: pkg.gp4
 verify-pkg: $(CONTENT_ID).pkg
 	test -s "$<"
 	test "$(shell wc -c < $<)" -gt 1000000
+	$(PKGTOOLS)/PkgTool.Core pkg_validate --verbose "$<"
+	$(PKGTOOLS)/PkgTool.Core pkg_listentries "$<"
 
 clean:
 	rm -rf $(INTDIR) sce_sys/param.sfo eboot.bin pkg.gp4 $(CONTENT_ID).pkg
