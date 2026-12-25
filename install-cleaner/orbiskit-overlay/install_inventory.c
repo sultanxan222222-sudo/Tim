@@ -34,6 +34,7 @@ static void add_entry(const char *path, int type, uint64_t size,
                       int64_t modified, unsigned depth, int error)
 {
     pthread_mutex_lock(&inventory_lock);
+    if (type == II_FILE) total_bytes += size;
     if (row_count < II_MAX_ROWS) {
         IIEntry *e = &rows[row_count++];
         memset(e, 0, sizeof(*e));
@@ -43,7 +44,6 @@ static void add_entry(const char *path, int type, uint64_t size,
         e->modified_time = modified;
         e->depth = depth;
         e->error = error;
-        if (type == II_FILE) total_bytes += size;
     }
     pthread_mutex_unlock(&inventory_lock);
 }
