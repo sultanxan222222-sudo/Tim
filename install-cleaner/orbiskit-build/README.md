@@ -36,7 +36,8 @@ installed or queued, and passes a fresh pre-delete check plus explicit confirmat
 ## Build
 
 The GitHub Actions workflow checks out the pinned submodule, applies the overlay, builds the
-GoldHEN SDK and creates a PKG using the OpenOrbis toolchain container. The resulting artifact is
+GoldHEN SDK and creates a PKG using the OpenOrbis toolchain container. The package uses Title ID
+`ICLE00002` so it can be installed beside the earlier diagnostic build. The resulting artifact is
 named `PS4-Install-Cleaner-OrbisKit-base`.
 
 The package build and CI checks do not substitute for testing on the target PS4 Pro with GoldHEN
