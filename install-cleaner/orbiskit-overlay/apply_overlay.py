@@ -88,10 +88,11 @@ static void input_install_inventory(void)
 static void draw_install_inventory(void)
 {
     char buf[512], sizebuf[48], datebuf[40];
-    size_t n = 0;
+    size_t objects = 0;
+    size_t visible = ii_count();
     uint64_t bytes = 0;
     int i;
-    ii_summary(&n, &bytes);
+    ii_summary(&objects, &bytes);
     gfx_text(MX, PATH_Y - 4, "Installation inventory - read-only; no deletion", C_ACCENT, 0);
     int top = PATH_Y + 42;
     gfx_rect(MX, top - 10, SCREEN_W - 2 * MX, 2, C_LINE);
@@ -106,8 +107,8 @@ static void draw_install_inventory(void)
                  buf, rc == 0 ? C_GREEN : C_DIM, 820);
     }
 
-    snprintf(buf, sizeof buf, "OBJECTS %d   TOTAL FILE SIZE %llu BYTES   CLEAN LOCKED - TRANSACTION OWNERSHIP NOT VERIFIED",
-             (int)n, (unsigned long long)bytes);
+    snprintf(buf, sizeof buf, "OBJECTS %d  SHOWN %d  TOTAL FILE SIZE %llu BYTES  CLEAN LOCKED - OWNERSHIP NOT VERIFIED",
+             (int)objects, (int)visible, (unsigned long long)bytes);
     gfx_text(MX + 12, top + 68, buf, C_TEXT, SCREEN_W - 2 * MX - 24);
 
     if (ii_running()) {
@@ -115,13 +116,13 @@ static void draw_install_inventory(void)
         draw_footer("[O] Cancel scan");
         return;
     }
-    if (!n) gfx_text(MX + 20, top + 112, "No entries found in the available roots.", C_DIM, 0);
+    if (!visible) gfx_text(MX + 20, top + 112, "No entries found in the available roots.", C_DIM, 0);
 
     for (int r = 0; r < LIST_ROWS - 5; ++r) {
         int index = inventory_scroll + r;
         IIEntry e;
         int y = top + 112 + r * 48;
-        if (index >= (int)n) break;
+        if (index >= (int)visible) break;
         if (!ii_get((size_t)index, &e)) continue;
         fmt_size(sizebuf, sizeof sizebuf, e.size_bytes);
         datebuf[0] = 0;
