@@ -50,7 +50,8 @@ static void scan(Results*r){
  for(size_t i=0;i<fresh.count;i++){
    for(size_t j=0;j<r->count;j++)if(strcmp(fresh.rows[i].path,r->rows[j].path)==0){
      fresh.rows[i].previous_size=r->rows[j].size;
-     fresh.rows[i].selected=r->rows[j].selected;\n     fresh.rows[i].pkg_file=fresh.rows[i].pkg_file||r->rows[j].pkg_file;
+     fresh.rows[i].selected=r->rows[j].selected;
+     fresh.rows[i].pkg_file=fresh.rows[i].pkg_file||r->rows[j].pkg_file;
      if(fresh.rows[i].size>r->rows[j].size){fresh.rows[i].growing=true;fresh.rows[i].stable_scans=0;}
      else {fresh.rows[i].growing=r->rows[j].growing;fresh.rows[i].stable_scans=r->rows[j].stable_scans+1;}
      break;
@@ -84,7 +85,8 @@ int main(){
  rect(scene,75,175,1770,760,rgb(20,33,52));
  button(scene,110,205,235,"SEARCH",focus==0,cyan,white);button(scene,365,205,235,"CLEAN",focus==1,cyan,white);
  txt(scene,status,650,228,2,cyan);
- size_t markedCount=0;for(size_t k=0;k<results.count;k++)if(results.rows[k].selected)markedCount++;\n char summary[100];snprintf(summary,sizeof(summary),"OBJECTS %llu  SIZE %llu MB  SELECTED %llu",(unsigned long long)results.total,(unsigned long long)(results.bytes/1048576),(unsigned long long)markedCount);
+ size_t markedCount=0;for(size_t k=0;k<results.count;k++)if(results.rows[k].selected)markedCount++;
+ char summary[100];snprintf(summary,sizeof(summary),"OBJECTS %llu  SIZE %llu MB  SELECTED %llu",(unsigned long long)results.total,(unsigned long long)(results.bytes/1048576),(unsigned long long)markedCount);
  txt(scene,summary,110,290,2,white);
  txt(scene,"MARK WITH SQUARE - TITLE ID / SIZE / STATUS",110,335,2,muted);
  for(int i=0;i<9;i++){int n=scroll+i;if(n>=(int)results.count)break;Row&v=results.rows[n];int y=385+i*54;
