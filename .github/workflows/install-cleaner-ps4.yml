@@ -85,7 +85,7 @@ jobs:
               set -euo pipefail
               cd install-cleaner/ps4/tools/GoldHEN_Plugins_SDK
               # The OpenOrbis image has GNU ar but not llvm-ar; drop LLVM ar's format-only flag.
-              sed -i 's/$(AR) --format=bsd/$(AR)/' Makefile
+              sed -i "s/\$(AR) --format=bsd/\$(AR)/" Makefile
               make AR=ar
               test -s libGoldHEN_Hook.a
               ls -lh libGoldHEN_Hook.a
