@@ -87,9 +87,8 @@ THIRD_PARTY_NOTICES.md: ../THIRD_PARTY_NOTICES.md
 	cp "$<" "$@"
 
 $(PKG): pkg.gp4
-	mkdir -p "$(BUILD)/pkg"
-	$(TOOLS)/PkgTool.Core pkg_build "$<" "$(BUILD)/pkg"
-	cp "$(BUILD)/pkg/$(PKG)" "$@"
+	$(TOOLS)/PkgTool.Core pkg_build "$<" .
+	test -s "$(PKG)"
 
 clean:
 	rm -rf "$(BUILD)" eboot.bin pkg.gp4 "$(PKG)" sce_sys/param.sfo
