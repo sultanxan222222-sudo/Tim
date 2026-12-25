@@ -102,7 +102,7 @@ static void draw_install_inventory(void)
         size_t entries = 0;
         ii_root_info(i, &rc, &entries);
         snprintf(buf, sizeof buf, "%s  %s  ERR %d  ENTRIES %d",
-                 ii_root_path(i), rc == 0 ? "OK" : "ERR", rc, (int)entries);
+                 ii_root_path(i), rc == EINPROGRESS ? "WAIT" : (rc == 0 ? "OK" : "ERR"), rc, (int)entries);
         gfx_text(MX + 12 + (i % 2) * 850, top + 2 + (i / 2) * 30,
                  buf, rc == 0 ? C_GREEN : C_DIM, 820);
     }
