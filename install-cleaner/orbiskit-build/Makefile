@@ -67,7 +67,7 @@ sce_sys/param.sfo:
 	$(TOOLS)/PkgTool.Core sfo_setentry "$@" TITLE_ID --type Utf8 --maxsize 12 --value "$(TITLE_ID)"
 	$(TOOLS)/PkgTool.Core sfo_setentry "$@" VERSION --type Utf8 --maxsize 8 --value "$(VERSION)"
 
-pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx sce_module/libc.prx sce_module/libSceFios2.prx
+pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx sce_module/libc.prx sce_module/libSceFios2.prx LICENSE THIRD_PARTY_NOTICES.md
 	@printf '<?xml version="1.0"?>\n' > "$@"
 	@printf '<psproject fmt="gp4" version="1000">\n' >> "$@"
 	@printf '\t<volume>\n\t\t<volume_type>pkg_ps4_app</volume_type>\n' >> "$@"
@@ -80,6 +80,12 @@ pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx 
 	@printf '\t</files>\n\t<rootdir><dir targ_name="sce_module"/><dir targ_name="sce_sys"><dir targ_name="about"/></dir></rootdir>\n' >> "$@"
 	@printf '</psproject>\n' >> "$@"
 	python3 -c 'import xml.etree.ElementTree as E; E.parse("pkg.gp4")'
+
+LICENSE: $(UPSTREAM)/LICENSE
+	cp "$<" "$@"
+
+THIRD_PARTY_NOTICES.md: ../THIRD_PARTY_NOTICES.md
+	cp "$<" "$@"
 
 $(PKG): pkg.gp4
 	mkdir -p "$(BUILD)/pkg"
