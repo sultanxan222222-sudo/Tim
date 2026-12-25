@@ -30,7 +30,7 @@ bool ic_path_is_temporary_root(const char *path) {
     /* Download storage is scan-only: downloaded-but-uninstalled PKGs and
        NULL_store payloads must not be mistaken for failed-install residue. */
     return has_prefix_component(path, "/user/temp") ||
-           has_prefix_component(path, "/user/app_tmp");
+           has_prefix_component(path, "/app_tmp");
 }
 
 bool ic_path_is_protected(const char *path) {
