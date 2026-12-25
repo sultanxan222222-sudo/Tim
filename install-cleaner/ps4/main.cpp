@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <orbis/Pad.h>
@@ -20,55 +21,83 @@ static void txt(Scene2D*s,const char*t,int x,int y,int scale,Color color){
  else if(ch==':'){rect(s,x,y+scale,scale,scale,color);rect(s,x,y+4*scale,scale,scale,color);}
  else if(ch=='-')rect(s,x,y+3*scale,4*scale,scale,color);
  else if(ch=='.')rect(s,x,y+6*scale,scale,scale,color);
+ else if(ch=='['||ch==']')rect(s,x,y,scale,7*scale,color);
+ else if(ch=='_')rect(s,x,y+6*scale,4*scale,scale,color);
  x+=6*scale;}
 }
-struct Results{size_t count;uint64_t bytes;char lines[9][128];size_t shown;};
+static const int MAX_ROWS=32;
+struct Row { char path[IC_SCAN_PATH_MAX]; char title_id[16]; uint64_t size; uint64_t previous_size; unsigned stable_scans; bool growing; bool selected; };
+struct Results { Row rows[MAX_ROWS]; size_t count; size_t total; uint64_t bytes; };
+static bool has_id(const char*p,char*out){
+ const char*start=0; for(const char*q=p;*q;q++){if((q[0]=='C'||q[0]=='P')&&(q[1]=='U'||q[1]=='S')&&(q[2]=='S'||q[2]=='A')){bool ok=true;for(int i=3;i<8;i++)if(q[i]<'0'||q[i]>'9')ok=false;if(ok){start=q;break;}}}
+ if(!start){strcpy(out,"UNKNOWN");return false;}memcpy(out,start,9);out[9]=0;return true;
+}
 static int collect(const ic_scan_entry*e,void*u){
- Results*r=(Results*)u;r->count++;r->bytes+=e->size_bytes;
- if(r->shown<9){const char*kind=e->type==IC_SCAN_DIRECTORY?"DIR":e->type==IC_SCAN_PKG_FILE?"PKG":e->type==IC_SCAN_SYMLINK?"LINK":"FILE";
- snprintf(r->lines[r->shown],sizeof(r->lines[0]),"%s %llu %s",kind,(unsigned long long)e->size_bytes,e->path);r->shown++;}
- return 1;
+ Results*r=(Results*)u;r->total++;r->bytes+=e->size_bytes;
+ if(e->type==IC_SCAN_DIRECTORY||e->type==IC_SCAN_SYMLINK)return 1;
+ if(r->count>=MAX_ROWS)return 1;
+ Row &v=r->rows[r->count++];memset(&v,0,sizeof(v));strncpy(v.path,e->path,sizeof(v.path)-1);v.size=e->size_bytes;has_id(e->path,v.title_id);return 1;
 }
 static bool exists_dir(const char*p){struct stat st;return stat(p,&st)==0&&S_ISDIR(st.st_mode)&&access(p,R_OK)==0;}
+static bool is_installed(const char*id){
+ if(!id||strcmp(id,"UNKNOWN")==0)return false;DIR*d=opendir("/user/app");if(!d)return false;struct dirent*e;bool found=false;
+ while((e=readdir(d))!=0){if(strcmp(e->d_name,id)==0){found=true;break;}}closedir(d);return found;
+}
 static void scan(Results*r){
- memset(r,0,sizeof(*r));
+ Results fresh;memset(&fresh,0,sizeof(fresh));
  const char*roots[]={"/user/temp","/user/app_tmp"};
- for(size_t i=0;i<sizeof(roots)/sizeof(roots[0]);i++)if(exists_dir(roots[i])){size_t seen=0;(void)ic_scan_tree(roots[i],2,collect,r,&seen);}
+ for(size_t i=0;i<2;i++)if(exists_dir(roots[i])){size_t seen=0;(void)ic_scan_tree(roots[i],3,collect,&fresh,&seen);}
+ for(size_t i=0;i<fresh.count;i++){
+   for(size_t j=0;j<r->count;j++)if(strcmp(fresh.rows[i].path,r->rows[j].path)==0){
+     fresh.rows[i].previous_size=r->rows[j].size;
+     fresh.rows[i].selected=r->rows[j].selected;
+     if(fresh.rows[i].size>r->rows[j].size){fresh.rows[i].growing=true;fresh.rows[i].stable_scans=0;}
+     else {fresh.rows[i].growing=r->rows[j].growing;fresh.rows[i].stable_scans=r->rows[j].stable_scans+1;}
+     break;
+   }
+ }
+ *r=fresh;
 }
 static void button(Scene2D*s,int x,int y,int w,const char*label,bool active,Color cyan,Color white){
- rect(s,x,y,w,74,active?rgb(28,92,112):rgb(31,45,65));
- rect(s,x,y,w,4,active?cyan:rgb(75,95,120));
- txt(s,label,x+24,y+25,3,active?white:rgb(150,170,195));
+ rect(s,x,y,w,64,active?rgb(28,92,112):rgb(31,45,65));rect(s,x,y,w,4,active?cyan:rgb(75,95,120));
+ txt(s,label,x+24,y+22,3,active?white:rgb(150,170,195));
 }
 int main(){
  setvbuf(stdout,NULL,_IONBF,0);scePadInit();int pad=scePadOpen(0,ORBIS_PAD_PORT_TYPE_STANDARD,0,NULL);
  Scene2D*scene=new Scene2D(1920,1080,4);if(!scene->Init(0x1200000,2))return 1;scene->SetActiveFrameBuffer(0);
- Results results;scan(&results);int frame=0,previous=0,selected=0;
- char status[96]="READY - SELECT SEARCH TO SCAN";
- const Color white=rgb(235,242,255),muted=rgb(135,157,183),cyan=rgb(50,220,220),red=rgb(240,110,95);
+ Results results;memset(&results,0,sizeof(results));scan(&results);int frame=0,previous=0,selected=0,focus=0,scroll=0;char status[112]="SEARCH TO BUILD INVENTORY";
+ const Color white=rgb(235,242,255),muted=rgb(135,157,183),cyan=rgb(50,220,220),red=rgb(240,110,95),green=rgb(105,220,145),yellow=rgb(240,195,90);
  for(;;){OrbisPadData state;memset(&state,0,sizeof(state));if(pad>=0)scePadReadState(pad,&state);int b=(int)state.buttons;
- if(((b&ORBIS_PAD_BUTTON_LEFT)&&!(previous&ORBIS_PAD_BUTTON_LEFT))||((b&ORBIS_PAD_BUTTON_UP)&&!(previous&ORBIS_PAD_BUTTON_UP)))selected=0;
- if(((b&ORBIS_PAD_BUTTON_RIGHT)&&!(previous&ORBIS_PAD_BUTTON_RIGHT))||((b&ORBIS_PAD_BUTTON_DOWN)&&!(previous&ORBIS_PAD_BUTTON_DOWN)))selected=1;
+ if((b&ORBIS_PAD_BUTTON_LEFT)&&!(previous&ORBIS_PAD_BUTTON_LEFT))focus=0;
+ if((b&ORBIS_PAD_BUTTON_RIGHT)&&!(previous&ORBIS_PAD_BUTTON_RIGHT))focus=1;
+ if((b&ORBIS_PAD_BUTTON_UP)&&!(previous&ORBIS_PAD_BUTTON_UP)){if(focus==1)focus=0;else if(selected>0){selected--;if(selected<scroll)scroll=selected;}}
+ if((b&ORBIS_PAD_BUTTON_DOWN)&&!(previous&ORBIS_PAD_BUTTON_DOWN)){if(focus==0&&results.count){selected++;if(selected>=results.count)selected=(int)results.count-1;if(selected>=scroll+9)scroll=selected-8;}}
+ if((b&ORBIS_PAD_BUTTON_SQUARE)&&!(previous&ORBIS_PAD_BUTTON_SQUARE)&&results.count){Row&v=results.rows[selected];if(!v.growing&&!is_installed(v.title_id)){v.selected=!v.selected;snprintf(status,sizeof(status),v.selected?"MARKED - REVIEW BEFORE CLEAN":"MARK REMOVED");}else snprintf(status,sizeof(status),"PROTECTED - ACTIVE OR INSTALLED");}
  if((b&ORBIS_PAD_BUTTON_CROSS)&&!(previous&ORBIS_PAD_BUTTON_CROSS)){
-   if(selected==0){scan(&results);snprintf(status,sizeof(status),"SEARCH FINISHED - REVIEW THE INVENTORY");}
-   else snprintf(status,sizeof(status),"CLEAN LOCKED - NO VERIFIED SAFE TARGETS");
+   if(focus==0){scan(&results);selected=0;scroll=0;snprintf(status,sizeof(status),"SEARCH COMPLETE - REVIEW TITLES AND SIZES");}
+   else {size_t marked=0;for(size_t i=0;i<results.count;i++)if(results.rows[i].selected)marked++;snprintf(status,sizeof(status),"CLEAN BLOCKED - %llu MARKED, EVIDENCE REQUIRED",(unsigned long long)marked);}
  }
- if((b&ORBIS_PAD_BUTTON_TRIANGLE)&&!(previous&ORBIS_PAD_BUTTON_TRIANGLE)){scan(&results);snprintf(status,sizeof(status),"RESCAN FINISHED");}
+ if((b&ORBIS_PAD_BUTTON_TRIANGLE)&&!(previous&ORBIS_PAD_BUTTON_TRIANGLE)){scan(&results);snprintf(status,sizeof(status),"RESCAN COMPLETE - SIZE CHANGES CHECKED");}
  if((b&ORBIS_PAD_BUTTON_CIRCLE)&&!(previous&ORBIS_PAD_BUTTON_CIRCLE))break;previous=b;
- scene->FrameBufferClear();rect(scene,0,0,1920,1080,rgb(8,14,25));rect(scene,0,0,1920,9,cyan);
- txt(scene,"PS4 INSTALL CLEANER",110,65,7,cyan);txt(scene,"READ ONLY DIAGNOSTIC BUILD",115,155,3,white);
- rect(scene,100,225,1720,610,rgb(20,33,52));
- txt(scene,"TEMP AND APP TEMP INVENTORY",145,260,3,white);
- button(scene,145,300,260,"SEARCH",selected==0,cyan,white);
- button(scene,430,300,260,"CLEAN",selected==1,cyan,white);
- txt(scene,status,740,330,2,cyan);
- char summary[100];snprintf(summary,sizeof(summary),"ENTRIES %llu  SIZE %llu MB",(unsigned long long)results.count,(unsigned long long)(results.bytes/1048576));
- txt(scene,summary,145,320,3,cyan);
- for(size_t i=0;i<results.shown;i++)txt(scene,results.lines[i],145,390+(int)i*43,2,muted);
- txt(scene,"NO AUTOMATIC DELETION IN THIS BUILD",145,790,3,red);
- txt(scene,"LEFT RIGHT - NAVIGATE   X - SELECT",115,900,3,white);
- txt(scene,"TRIANGLE - RESCAN   CIRCLE - EXIT",115,950,2,muted);
- txt(scene,"CLEAN IS LOCKED UNTIL SAFE OWNERSHIP IS PROVEN",115,990,2,red);
+ scene->FrameBufferClear();rect(scene,0,0,1920,1080,rgb(8,14,25));rect(scene,0,0,1920,8,cyan);
+ txt(scene,"PS4 INSTALL CLEANER",100,45,6,cyan);txt(scene,"UNIVERSAL INSTALL INVENTORY",105,115,3,white);
+ rect(scene,75,175,1770,760,rgb(20,33,52));
+ button(scene,110,205,235,"SEARCH",focus==0,cyan,white);button(scene,365,205,235,"CLEAN",focus==1,cyan,white);
+ txt(scene,status,650,228,2,cyan);
+ char summary[100];snprintf(summary,sizeof(summary),"OBJECTS %llu  SIZE %llu MB  SELECTED %llu",(unsigned long long)results.total,(unsigned long long)(results.bytes/1048576),(unsigned long long)0);
+ txt(scene,summary,110,290,2,white);
+ txt(scene,"MARK WITH SQUARE - TITLE ID / SIZE / STATUS",110,335,2,muted);
+ for(int i=0;i<9;i++){int n=scroll+i;if(n>=(int)results.count)break;Row&v=results.rows[n];int y=385+i*54;
+   if(n==selected)rect(scene,95,y-8,1710,48,rgb(39,62,88));
+   txt(scene,v.selected?"[X]":"[ ]",112,y,2,v.selected?yellow:white);
+   txt(scene,v.title_id,185,y,2,cyan);
+   char info[112];const char*stateText=is_installed(v.title_id)?"INSTALLED":(v.growing?"GROWING - PROTECT":(v.stable_scans>=2?"STATIC - REVIEW":"NOT VERIFIED"));
+   snprintf(info,sizeof(info),"%llu MB  %s",(unsigned long long)(v.size/1048576),stateText);
+   txt(scene,info,390,y,2,v.growing||is_installed(v.title_id)?green:muted);
+ }
+ txt(scene,"UP DOWN - LIST   SQUARE - MARK / UNMARK   LEFT RIGHT - BUTTONS",110,875,2,white);
+ txt(scene,"X - ACTIVATE   TRIANGLE - RESCAN   CIRCLE - EXIT",110,915,2,muted);
+ txt(scene,"CLEAN IS SAFETY-LOCKED UNTIL TRANSACTION OWNERSHIP IS VERIFIED",110,965,2,red);
  scene->SubmitFlip(frame);scene->FrameWait(frame);scene->FrameBufferSwap();++frame;
  }
  if(pad>=0)scePadClose(pad);delete scene;return 0;
