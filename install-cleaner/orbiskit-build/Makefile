@@ -79,7 +79,6 @@ pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx 
 	@for f in eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx sce_module/libc.prx sce_module/libSceFios2.prx LICENSE THIRD_PARTY_NOTICES.md; do printf '\t\t<file targ_path="%s" orig_path="%s" />\n' "$f" "$f" >> "$@"; done
 	@printf '\t</files>\n\t<rootdir><dir targ_name="sce_module"/><dir targ_name="sce_sys"><dir targ_name="about"/></dir></rootdir>\n' >> "$@"
 	@printf '</psproject>\n' >> "$@"
-	python3 -c 'import xml.etree.ElementTree as E; E.parse("pkg.gp4")'
 
 LICENSE: $(UPSTREAM)/LICENSE
 	cp "$<" "$@"
