@@ -12,13 +12,16 @@
 #include "fsops.h"
 #include "kstat.h"
 
-#define II_MAX_ROWS 512
+#define II_MAX_ROWS 1024
 #define II_MAX_DEPTH 8
 
 static const char *const roots[II_ROOT_COUNT] = {
     "/user/temp",
     "/app_tmp",
-    "/user/bgft/task"
+    "/user/bgft/task",
+    "/user/app",
+    "/user/appmeta",
+    "/user/patch"
 };
 
 static IIEntry rows[II_MAX_ROWS];
@@ -95,7 +98,8 @@ static int scan_dir(const char *dir, unsigned depth, int root_index)
             add_entry(full, II_SYMLINK, 0, (int64_t)st.st_mtim.tv_sec, depth + 1, 0);
         } else if (S_ISDIR(st.st_mode)) {
             add_entry(full, II_DIRECTORY, 0, (int64_t)st.st_mtim.tv_sec, depth + 1, 0);
-            if (depth < II_MAX_DEPTH && !cancel_requested) {
+            /* Game roots are shallow: list Title-ID directories, never traverse game payloads. */
+            if (root_index < 3 && depth < II_MAX_DEPTH && !cancel_requested) {
                 int child_rc = scan_dir(full, depth + 1, root_index);
                 if (child_rc)
                     add_entry(full, II_ERROR, 0, 0, depth + 2, child_rc);
