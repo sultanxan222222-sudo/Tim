@@ -37,7 +37,11 @@
 
 Добавлен отдельный OpenOrbis target: `ps4/`. Он собирает read-only приложение с контроллерным интерфейсом, проверяет наличие `/user/temp` и `/user/app_tmp` и показывает инвентаризацию глубиной до 2 уровней. Кнопка Triangle повторяет сканирование, Circle закрывает приложение. Эта диагностическая сборка ничего не удаляет и не затрагивает `/user/download`, `/user/home`, `/user/app`, `/user/patch` или `/data/pkg`.
 
-Сборка запускается workflow `.github/workflows/install-cleaner-ps4.yml`; PKG будет доступен только после успешного выполнения GitHub Actions. В текущем интерфейсе текст пока латинский из-за отсутствия подключённого кириллического шрифта — русификация UI остаётся отдельной задачей.
+### PS4 loader compatibility
+
+Новый пакетный профиль дополняет приложение OpenOrbis runtime-заглушками `libc.prx` и `libSceFios2.prx` в `sce_module/`, а также `sce_sys/about/right.sprx`. Эти файлы берутся из установленного OpenOrbis SDK во время CI-сборки. GP4-манифест явно объявляет все эти файлы и каталоги. После `pkg_build` выполняются `PkgTool.Core pkg_validate --verbose` и `pkg_listentries`; простой факт существования PKG или его размера не считается достаточной проверкой.
+
+Сборка запускается workflow `.github/workflows/install-cleaner-ps4.yml`; реальный запуск на PS4 Pro 13.02 должен быть подтверждён отдельно. В текущем интерфейсе текст пока латинский из-за отсутствия подключённого кириллического шрифта — русификация UI остаётся отдельной задачей.
 
 Результаты исследования системных путей и подтверждённые ограничения: `docs/PS4_INSTALL_FORENSICS.md`.
 
@@ -54,7 +58,6 @@
 
 Системные базы PS4 (включая app/content metadata) на первом этапе только читаются и резервируются. Приложение не будет переписывать их, запускать перестроение базы или удалять неизвестные системные каталоги. Нельзя обещать, что простое удаление файлов исправит любую ошибку установщика.
 
-
 ### PS4 diagnostic package build
 
-The PS4 target uses the OpenOrbis `create-fself` and `create-gp4` helpers. The GitHub Actions workflow builds both helpers, compiles the diagnostic executable, packages it, and checks that the resulting PKG is non-empty. A successful CI artifact is required before calling the package installable.
+The PS4 target uses the OpenOrbis `create-fself` helper and an explicit GP4 manifest. The GitHub Actions workflow stages the runtime modules, validates the GP4 XML, builds the PKG, runs the package validator, and uploads the artifact. A successful CI build does not replace a real-console launch test.
