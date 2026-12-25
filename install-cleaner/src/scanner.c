@@ -5,7 +5,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/stat.h>
+#include "kstat.h"
 
 static int is_pkg_name(const char *name) {
     size_t n;
@@ -25,7 +25,7 @@ static int scan_dir(const char *dir, unsigned depth, unsigned max_depth,
 
     while ((de = readdir(handle)) != NULL) {
         char full[IC_SCAN_PATH_MAX];
-        struct stat st;
+        ic_stat st;
         ic_scan_entry entry;
         size_t len;
 
@@ -38,12 +38,12 @@ static int scan_dir(const char *dir, unsigned depth, unsigned max_depth,
         if (len && dir[len - 1] != '/') full[len++] = '/';
         strcpy(full + len, de->d_name);
 
-        if (lstat(full, &st) != 0) continue;
+        if (ic_lstat(full, &st) != 0) continue;
 
         memset(&entry, 0, sizeof(entry));
         memcpy(entry.path, full, strlen(full) + 1);
         entry.size_bytes = S_ISREG(st.st_mode) ? (uint64_t)st.st_size : 0;
-        entry.modified_time = (int64_t)st.st_mtime;
+        entry.modified_time = (int64_t)IC_STAT_MTIME(st);
         entry.depth = depth + 1;
 
         if (S_ISLNK(st.st_mode)) entry.type = IC_SCAN_SYMLINK;
@@ -76,14 +76,14 @@ static int scan_dir(const char *dir, unsigned depth, unsigned max_depth,
 int ic_scan_tree(const char *root, unsigned max_depth,
                  ic_scan_callback callback, void *userdata,
                  size_t *entries_seen) {
-    struct stat st;
+    ic_stat st;
     size_t seen = 0;
     int rc;
 
     if (entries_seen) *entries_seen = 0;
     if (!root || root[0] != '/' || !callback) return EINVAL;
     if (max_depth > 16) return EINVAL;
-    if (lstat(root, &st) != 0) return errno;
+    if (ic_lstat(root, &st) != 0) return errno;
     if (!S_ISDIR(st.st_mode) || S_ISLNK(st.st_mode)) return ENOTDIR;
 
     rc = scan_dir(root, 0, max_depth, callback, userdata, &seen);
