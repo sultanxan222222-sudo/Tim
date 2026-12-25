@@ -76,7 +76,7 @@ pkg.gp4: eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx 
 	@printf '\t\t<package content_id="$(CONTENT_ID)" passcode="00000000000000000000000000000000" storage_type="digital50" app_type="full" />\n' >> "$@"
 	@printf '\t\t<chunk_info chunk_count="1" scenario_count="1"><chunks><chunk id="0" layer_no="0" label="Chunk #0" /></chunks><scenarios default_id="0"><scenario id="0" type="sp" initial_chunk_count="1" label="Scenario #0">0</scenario></scenarios></chunk_info>\n' >> "$@"
 	@printf '\t</volume>\n\t<files img_no="0">\n' >> "$@"
-	@for f in eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx sce_module/libc.prx sce_module/libSceFios2.prx; do printf '\t\t<file targ_path="%s" orig_path="%s" />\n' "$$f" "$$f" >> "$@"; done
+	@for f in eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_sys/about/right.sprx sce_module/libc.prx sce_module/libSceFios2.prx LICENSE THIRD_PARTY_NOTICES.md; do printf '\t\t<file targ_path="%s" orig_path="%s" />\n' "$f" "$f" >> "$@"; done
 	@printf '\t</files>\n\t<rootdir><dir targ_name="sce_module"/><dir targ_name="sce_sys"><dir targ_name="about"/></dir></rootdir>\n' >> "$@"
 	@printf '</psproject>\n' >> "$@"
 	python3 -c 'import xml.etree.ElementTree as E; E.parse("pkg.gp4")'
