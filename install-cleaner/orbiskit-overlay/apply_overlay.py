@@ -109,7 +109,7 @@ static void draw_install_inventory(void)
         ii_root_info(i, &rc, &entries);
         snprintf(buf, sizeof buf, "%s  %s  ERR %d  ENTRIES %d",
                  ii_root_path(i), rc == EINPROGRESS ? "WAIT" : (rc == 0 ? "OK" : "ERR"), rc, (int)entries);
-        gfx_text(MX + 12 + (i % 2) * 850, top + 2 + (i / 2) * 30,
+        gfx_text(MX + 12 + (i % 3) * 600, top + 2 + (i / 3) * 30,
                  buf, rc == 0 ? C_GREEN : C_DIM, 820);
     }
 
@@ -118,7 +118,7 @@ static void draw_install_inventory(void)
     gfx_text(MX + 12, top + 68, buf, C_TEXT, SCREEN_W - 2 * MX - 24);
 
     if (ii_running()) {
-        gfx_text(MX + 20, top + 112, "Scanning installation and BGFT temporary areas...", C_ACCENT, 0);
+        gfx_text(MX + 20, top + 112, "Scanning temporary areas, BGFT tasks and game ID folders...", C_ACCENT, 0);
         draw_footer("[O] Cancel scan");
         return;
     }
