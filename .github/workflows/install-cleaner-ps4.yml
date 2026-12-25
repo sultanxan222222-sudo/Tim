@@ -84,7 +84,7 @@ jobs:
             bash -lc '
               set -euo pipefail
               cd install-cleaner/ps4/tools/GoldHEN_Plugins_SDK
-              make
+              make AR=ar
               test -s libGoldHEN_Hook.a
               ls -lh libGoldHEN_Hook.a
             '
