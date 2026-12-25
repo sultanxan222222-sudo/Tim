@@ -37,10 +37,10 @@ jobs:
         run: |
           docker run --rm --user 0 -v "$PWD:/workspace" -w /workspace openorbisofficial/toolchain:latest bash -lc 'cd install-cleaner/ps4 && make clean all'
       - name: Verify package
-        run: test -s install-cleaner/ps4/IV0000-ICLE00001_00-INSTALLCLEANER001.pkg
+        run: test -s install-cleaner/ps4/IV0000-ICLE00001_00-INSTALLCLEANER01.pkg
       - uses: actions/upload-artifact@v4
         with:
           name: PS4-Install-Cleaner-diagnostic-PKG
-          path: install-cleaner/ps4/IV0000-ICLE00001_00-INSTALLCLEANER001.pkg
+          path: install-cleaner/ps4/IV0000-ICLE00001_00-INSTALLCLEANER01.pkg
           if-no-files-found: error
           retention-days: 14
