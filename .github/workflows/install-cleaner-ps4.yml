@@ -70,6 +70,25 @@ jobs:
               ls -l sce_module/libc.prx sce_module/libSceFios2.prx
             '
 
+      - name: Fetch pinned GoldHEN Plugin SDK
+        run: |
+          git clone https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git install-cleaner/ps4/tools/GoldHEN_Plugins_SDK
+          git -C install-cleaner/ps4/tools/GoldHEN_Plugins_SDK checkout bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7
+
+      - name: Build GoldHEN Plugin SDK static library
+        run: |
+          docker run --rm --user 0 \
+            -v "$PWD:/workspace" \
+            -w /workspace \
+            openorbisofficial/toolchain:latest \
+            bash -lc '
+              set -euo pipefail
+              cd install-cleaner/ps4/tools/GoldHEN_Plugins_SDK
+              make
+              test -s libGoldHEN_Hook.a
+              ls -lh libGoldHEN_Hook.a
+            '
+
       - name: Generate explicit GP4 manifest
         run: |
           docker run --rm --user 0 \
