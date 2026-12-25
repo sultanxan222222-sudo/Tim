@@ -35,24 +35,40 @@ static void scan(Results*r){
  const char*roots[]={"/user/temp","/user/app_tmp"};
  for(size_t i=0;i<sizeof(roots)/sizeof(roots[0]);i++)if(exists_dir(roots[i])){size_t seen=0;(void)ic_scan_tree(roots[i],2,collect,r,&seen);}
 }
+static void button(Scene2D*s,int x,int y,int w,const char*label,bool active,Color cyan,Color white){
+ rect(s,x,y,w,74,active?rgb(28,92,112):rgb(31,45,65));
+ rect(s,x,y,w,4,active?cyan:rgb(75,95,120));
+ txt(s,label,x+24,y+25,3,active?white:rgb(150,170,195));
+}
 int main(){
  setvbuf(stdout,NULL,_IONBF,0);scePadInit();int pad=scePadOpen(0,ORBIS_PAD_PORT_TYPE_STANDARD,0,NULL);
  Scene2D*scene=new Scene2D(1920,1080,4);if(!scene->Init(0x1200000,2))return 1;scene->SetActiveFrameBuffer(0);
- Results results;scan(&results);int frame=0,previous=0;
+ Results results;scan(&results);int frame=0,previous=0,selected=0;
+ char status[96]="READY - SELECT SEARCH TO SCAN";
  const Color white=rgb(235,242,255),muted=rgb(135,157,183),cyan=rgb(50,220,220),red=rgb(240,110,95);
  for(;;){OrbisPadData state;memset(&state,0,sizeof(state));if(pad>=0)scePadReadState(pad,&state);int b=(int)state.buttons;
- if((b&ORBIS_PAD_BUTTON_TRIANGLE)&&!(previous&ORBIS_PAD_BUTTON_TRIANGLE))scan(&results);
+ if(((b&ORBIS_PAD_BUTTON_LEFT)&&!(previous&ORBIS_PAD_BUTTON_LEFT))||((b&ORBIS_PAD_BUTTON_UP)&&!(previous&ORBIS_PAD_BUTTON_UP)))selected=0;
+ if(((b&ORBIS_PAD_BUTTON_RIGHT)&&!(previous&ORBIS_PAD_BUTTON_RIGHT))||((b&ORBIS_PAD_BUTTON_DOWN)&&!(previous&ORBIS_PAD_BUTTON_DOWN)))selected=1;
+ if((b&ORBIS_PAD_BUTTON_CROSS)&&!(previous&ORBIS_PAD_BUTTON_CROSS)){
+   if(selected==0){scan(&results);snprintf(status,sizeof(status),"SEARCH FINISHED - REVIEW THE INVENTORY");}
+   else snprintf(status,sizeof(status),"CLEAN LOCKED - NO VERIFIED SAFE TARGETS");
+ }
+ if((b&ORBIS_PAD_BUTTON_TRIANGLE)&&!(previous&ORBIS_PAD_BUTTON_TRIANGLE)){scan(&results);snprintf(status,sizeof(status),"RESCAN FINISHED");}
  if((b&ORBIS_PAD_BUTTON_CIRCLE)&&!(previous&ORBIS_PAD_BUTTON_CIRCLE))break;previous=b;
  scene->FrameBufferClear();rect(scene,0,0,1920,1080,rgb(8,14,25));rect(scene,0,0,1920,9,cyan);
  txt(scene,"PS4 INSTALL CLEANER",110,65,7,cyan);txt(scene,"READ ONLY DIAGNOSTIC BUILD",115,155,3,white);
  rect(scene,100,225,1720,610,rgb(20,33,52));
  txt(scene,"TEMP AND APP TEMP INVENTORY",145,260,3,white);
+ button(scene,145,300,260,"SEARCH",selected==0,cyan,white);
+ button(scene,430,300,260,"CLEAN",selected==1,cyan,white);
+ txt(scene,status,740,330,2,cyan);
  char summary[100];snprintf(summary,sizeof(summary),"ENTRIES %llu  SIZE %llu MB",(unsigned long long)results.count,(unsigned long long)(results.bytes/1048576));
  txt(scene,summary,145,320,3,cyan);
  for(size_t i=0;i<results.shown;i++)txt(scene,results.lines[i],145,390+(int)i*43,2,muted);
  txt(scene,"NO AUTOMATIC DELETION IN THIS BUILD",145,790,3,red);
- txt(scene,"TRIANGLE - RESCAN     CIRCLE - EXIT",115,900,3,white);
- txt(scene,"UNKNOWN ITEMS ARE NOT SAFE TO REMOVE",115,970,2,muted);
+ txt(scene,"LEFT RIGHT - NAVIGATE   X - SELECT",115,900,3,white);
+ txt(scene,"TRIANGLE - RESCAN   CIRCLE - EXIT",115,950,2,muted);
+ txt(scene,"CLEAN IS LOCKED UNTIL SAFE OWNERSHIP IS PROVEN",115,990,2,red);
  scene->SubmitFlip(frame);scene->FrameWait(frame);scene->FrameBufferSwap();++frame;
  }
  if(pad>=0)scePadClose(pad);delete scene;return 0;
