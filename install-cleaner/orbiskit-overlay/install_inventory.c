@@ -23,6 +23,7 @@ static const char *const roots[II_ROOT_COUNT] = {
 
 static IIEntry rows[II_MAX_ROWS];
 static size_t row_count;
+static size_t total_objects;
 static uint64_t total_bytes;
 static size_t root_entries[II_ROOT_COUNT];
 static int root_rc[II_ROOT_COUNT];
@@ -34,6 +35,7 @@ static void add_entry(const char *path, int type, uint64_t size,
                       int64_t modified, unsigned depth, int error)
 {
     pthread_mutex_lock(&inventory_lock);
+    total_objects++;
     if (type == II_FILE) total_bytes += size;
     if (row_count < II_MAX_ROWS) {
         IIEntry *e = &rows[row_count++];
@@ -133,6 +135,7 @@ int ii_start(void)
         return -1;
     }
     row_count = 0;
+    total_objects = 0;
     total_bytes = 0;
     for (i = 0; i < II_ROOT_COUNT; ++i) {
         root_entries[i] = 0;
@@ -177,7 +180,7 @@ int ii_get(size_t index, IIEntry *out)
 void ii_summary(size_t *objects, uint64_t *bytes)
 {
     pthread_mutex_lock(&inventory_lock);
-    if (objects) *objects = row_count;
+    if (objects) *objects = total_objects;
     if (bytes) *bytes = total_bytes;
     pthread_mutex_unlock(&inventory_lock);
 }
