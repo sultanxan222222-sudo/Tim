@@ -14,7 +14,7 @@ ABOUT_ASSET := sce_sys/about/right.sprx
 
 CFLAGS      := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -c -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include
 CXXFLAGS    := $(CFLAGS) -isystem $(TOOLCHAIN)/include/c++/v1 -I$(PLATFORM) -I../src
-LIBS        := -lc -lkernel -lc++ -lSceVideoOut -lScePad
+LIBS        := -lc -lkernel -lc++ -lSceVideoOut -lScePad -lSceUserService
 LDFLAGS     := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 OBJS        := $(INTDIR)/main.o $(INTDIR)/graphics.o $(INTDIR)/scanner.o
 
