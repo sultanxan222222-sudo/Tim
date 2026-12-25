@@ -117,10 +117,17 @@ static void *inventory_thread(void *arg)
     int i;
     (void)arg;
     for (i = 0; i < II_ROOT_COUNT && !cancel_requested; ++i) {
-        int rc = scan_dir(roots[i], 0, i);
+        int rc = cancel_requested ? ECANCELED : scan_dir(roots[i], 0, i);
         pthread_mutex_lock(&inventory_lock);
         root_rc[i] = rc;
         pthread_mutex_unlock(&inventory_lock);
+    }
+    if (cancel_requested) {
+        for (; i < II_ROOT_COUNT; ++i) {
+            pthread_mutex_lock(&inventory_lock);
+            root_rc[i] = ECANCELED;
+            pthread_mutex_unlock(&inventory_lock);
+        }
     }
     running = 0;
     return NULL;
@@ -139,7 +146,7 @@ int ii_start(void)
     total_bytes = 0;
     for (i = 0; i < II_ROOT_COUNT; ++i) {
         root_entries[i] = 0;
-        root_rc[i] = 0;
+        root_rc[i] = EINPROGRESS;
     }
     cancel_requested = 0;
     running = 1;
