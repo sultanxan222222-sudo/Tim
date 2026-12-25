@@ -26,16 +26,16 @@ replace_once('TOOL_START_HOME, TOOL_WEB_AUTO, TOOL_THEME, TOOL_DUAL,\n    TOOL_C
              'TOOL_START_HOME, TOOL_WEB_AUTO, TOOL_THEME, TOOL_DUAL,\n    TOOL_INSTALL_INVENTORY, /* appended: preserve existing saved tool IDs */\n    TOOL_COUNT',
              "tool enum")
 replace_once('TOOL_LEFTOVERS, TOOL_MUSIC, TOOL_SYNC_CAPTURES',
-             'TOOL_LEFTOVERS, TOOL_INSTALL_INVENTORY, TOOL_MUSIC, TOOL_SYNC_CAPTURES',
+             'TOOL_INSTALL_INVENTORY, TOOL_MUSIC, TOOL_SYNC_CAPTURES',
              "tools list")
 replace_once('static int lo_view;           /* leftover-package list open (Tools) */',
              'static int lo_view;           /* leftover-package list open (Tools) */\nstatic int inventory_view;\nstatic int inventory_sel, inventory_scroll;',
              "inventory view state")
 replace_once('case TOOL_LEFTOVERS:     return "Find leftovers (installed .pkg files)";',
-             'case TOOL_LEFTOVERS:     return "Find leftovers (installed .pkg files)";\n    case TOOL_INSTALL_INVENTORY: return "Installation inventory (read-only)";',
+             'case TOOL_LEFTOVERS:     return "Legacy PKG cleanup (disabled)";\n    case TOOL_INSTALL_INVENTORY: return "Installation inventory (read-only)";',
              "tool name")
 replace_once('case TOOL_LEFTOVERS:     return "Finds .pkg files in /data and on USB whose game, update or DLC is already installed."; ',
-             'case TOOL_LEFTOVERS:     return "Finds .pkg files in /data and on USB whose game, update or DLC is already installed.";\n    case TOOL_INSTALL_INVENTORY: return "Read-only inventory of /user/temp, /app_tmp and BGFT task records. Shows real paths, types, exact sizes and errors. No files are deleted."; ',
+             'case TOOL_LEFTOVERS:     return "Disabled: PKG files are protected by Install Cleaner.";\n    case TOOL_INSTALL_INVENTORY: return "Read-only inventory of /user/temp, /app_tmp and BGFT task records. Shows real paths, types, exact sizes and errors. No files are deleted."; ',
              "tool description")
 replace_once('''    case TOOL_LEFTOVERS:
         tab = TAB_TOOLS;
@@ -44,9 +44,7 @@ replace_once('''    case TOOL_LEFTOVERS:
         break;
     case TOOL_MUSIC:''',
 '''    case TOOL_LEFTOVERS:
-        tab = TAB_TOOLS;
-        lo_view = 1;
-        if (!lo_running()) { lo_sel = lo_scroll = 0; lo_start(); }
+        toast(C_RED, "Legacy PKG cleanup is disabled; PKG files are protected.");
         break;
     case TOOL_INSTALL_INVENTORY:
         tab = TAB_TOOLS;
