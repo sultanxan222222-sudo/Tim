@@ -175,11 +175,11 @@ replace_once('''    case TAB_TOOLS:
 replace_once('dlog("OrbisKit " APP_VERSION " starting");',
              'dlog("PS4 Install Cleaner " APP_VERSION " starting");',
              "startup branding")
-replace_once(r'notify("OrbisKit: video init failed (0x%08X)\\nSee " DLOG_FILE, r);',
-             r'notify("PS4 Install Cleaner: video init failed (0x%08X)\\nSee " DLOG_FILE, r);',
+replace_once(r'notify("OrbisKit: video init failed (0x%08X)\nSee " DLOG_FILE, r);',
+             r'notify("PS4 Install Cleaner: video init failed (0x%08X)\nSee " DLOG_FILE, r);',
              "error branding")
-replace_once(r'notify("OrbisKit " APP_VERSION " loaded\\n%s",',
-             r'notify("PS4 Install Cleaner " APP_VERSION " loaded\\n%s",',
+replace_once(r'notify("OrbisKit " APP_VERSION " loaded\n%s",',
+             r'notify("PS4 Install Cleaner " APP_VERSION " loaded\n%s",',
              "loaded branding")
 
 main.write_text(text, encoding="utf-8")
