@@ -2,7 +2,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define II_ROOT_COUNT 3
+#define II_ROOT_COUNT 6
 #define II_PATH_MAX 1024
 
 typedef enum {
