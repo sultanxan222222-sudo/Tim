@@ -36,6 +36,13 @@ jobs:
 
       - name: Stage OpenOrbis runtime modules and right.sprx
         run: |
+          mkdir -p install-cleaner/ps4/sce_sys/about
+          curl -fsSL \
+            "https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/0a1aaf9dd4a92695538bdeb09fb056d06dd11725/samples/piglet/sce_sys/about/right.sprx" \
+            -o install-cleaner/ps4/sce_sys/about/right.sprx
+          test -s install-cleaner/ps4/sce_sys/about/right.sprx
+          sha256sum install-cleaner/ps4/sce_sys/about/right.sprx
+
           docker run --rm --user 0 \
             -v "$PWD:/workspace" \
             -w /workspace \
@@ -48,7 +55,7 @@ jobs:
                 echo "OO_PS4_TOOLCHAIN is not set to a valid SDK root" >&2
                 exit 1
               fi
-              mkdir -p sce_module sce_sys/about
+              mkdir -p sce_module
               MODULE_DIR="$TOOLCHAIN/bin/data/modules"
               if [ ! -s "$MODULE_DIR/libc.prx" ] || [ ! -s "$MODULE_DIR/libSceFios2.prx" ]; then
                 MODULE_PATH="$(find "$TOOLCHAIN" -type f -name libc.prx -print -quit)"
@@ -59,14 +66,8 @@ jobs:
               test -s "$MODULE_DIR/libSceFios2.prx"
               cp "$MODULE_DIR/libc.prx" sce_module/libc.prx
               cp "$MODULE_DIR/libSceFios2.prx" sce_module/libSceFios2.prx
-              RIGHT="$(find "$TOOLCHAIN/samples" -type f -path "*/sce_sys/about/right.sprx" -print -quit)"
-              test -n "$RIGHT"
-              test -s "$RIGHT"
-              cp "$RIGHT" sce_sys/about/right.sprx
               echo "Staged runtime modules:"
               ls -l sce_module/libc.prx sce_module/libSceFios2.prx
-              echo "Staged about asset:"
-              ls -l sce_sys/about/right.sprx
             '
 
       - name: Generate explicit GP4 manifest
