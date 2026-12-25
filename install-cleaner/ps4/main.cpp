@@ -7,6 +7,9 @@
 #include <unistd.h>
 #include <orbis/Pad.h>
 #include <orbis/UserService.h>
+#ifdef IC_USE_GOLDHEN
+#include <GoldHEN.h>
+#endif
 #include "graphics.h"
 #include "../src/scanner.h"
 
@@ -31,6 +34,22 @@ struct Row { char path[IC_SCAN_PATH_MAX]; char title_id[16]; uint64_t size; uint
 struct Results { Row rows[MAX_ROWS]; size_t count; size_t total; uint64_t bytes; };
 struct RootInfo { int rc; size_t seen; };
 static RootInfo g_roots[2];
+#ifdef IC_USE_GOLDHEN
+static struct jailbreak_backup g_jb_backup;
+#endif
+static int g_jb_rc = -1;
+static bool g_fs_root = false;
+static bool ensure_filesystem_access(){
+ DIR*d=opendir("/system");
+ if(d){closedir(d);g_fs_root=true;return true;}
+#ifdef IC_USE_GOLDHEN
+ g_jb_rc=sys_sdk_jailbreak(&g_jb_backup);
+ if(g_jb_rc==0){d=opendir("/system");if(d){closedir(d);g_fs_root=true;}}
+#else
+ g_jb_rc=ENOTSUP;
+#endif
+ return g_fs_root;
+}
 static bool has_id(const char*p,char*out){
  const char*start=0; for(const char*q=p;*q;q++){if((memcmp(q,"CUSA",4)==0||memcmp(q,"PPSA",4)==0)){bool ok=true;for(int i=4;i<9;i++)if(q[i]<'0'||q[i]>'9')ok=false;if(ok){start=q;break;}}}
  if(!start){strcpy(out,"UNKNOWN");return false;}memcpy(out,start,9);out[9]=0;return true;
@@ -41,15 +60,18 @@ static int collect(const ic_scan_entry*e,void*u){
  if(r->count>=MAX_ROWS)return 1;
  Row &v=r->rows[r->count++];memset(&v,0,sizeof(v));strncpy(v.path,e->path,sizeof(v.path)-1);v.size=e->size_bytes;v.pkg_file=(e->type==IC_SCAN_PKG_FILE);has_id(e->path,v.title_id);return 1;
 }
-static bool exists_dir(const char*p){struct stat st;return stat(p,&st)==0&&S_ISDIR(st.st_mode)&&access(p,R_OK)==0;}
 static bool is_installed(const char*id){
  if(!id||strcmp(id,"UNKNOWN")==0)return false;DIR*d=opendir("/user/app");if(!d)return false;struct dirent*e;bool found=false;
  while((e=readdir(d))!=0){if(strcmp(e->d_name,id)==0){found=true;break;}}closedir(d);return found;
 }
 static void scan(Results*r){
  Results fresh;memset(&fresh,0,sizeof(fresh));
- const char*roots[]={"/user/temp","/user/app_tmp"};
+ const char*roots[]={"/user/temp","/app_tmp"};
  memset(g_roots,0,sizeof(g_roots));
+ if(!ensure_filesystem_access()){
+   for(size_t i=0;i<2;i++)g_roots[i].rc=EACCES;
+   return;
+ }
  for(size_t i=0;i<2;i++){
    size_t seen=0;
    g_roots[i].rc=ic_scan_tree(roots[i],8,collect,&fresh,&seen);
@@ -107,6 +129,7 @@ int main(){
  Results results;memset(&results,0,sizeof(results));scan(&results);
  int frame=0,previous=0,selected=0,focus=0,scroll=0;
  char status[112]="SEARCH TO BUILD INVENTORY";
+ if(!g_fs_root)snprintf(status,sizeof(status),"GOLDHEN ROOT ACCESS FAILED 0x%08X",(unsigned)g_jb_rc);
  if(pad<0)snprintf(status,sizeof(status),"PAD WAITING - USER %d OPEN %08X",(int)userId,(unsigned)padOpenRc);
  const Color white=rgb(235,242,255),muted=rgb(135,157,183),cyan=rgb(50,220,220),red=rgb(240,110,95),green=rgb(105,220,145),yellow=rgb(240,195,90);
  for(;;){
@@ -148,6 +171,7 @@ int main(){
  txt(scene,rootLine,110,330,2,g_roots[0].rc==0?green:red);
  snprintf(rootLine,sizeof(rootLine),"APP_TMP ROOT: %s %d  ENTRIES %llu",g_roots[1].rc==0?"OK":"ERR",g_roots[1].rc,(unsigned long long)g_roots[1].seen);
  txt(scene,rootLine,690,330,2,g_roots[1].rc==0?green:red);
+ txt(scene,g_fs_root?"FILESYSTEM ACCESS: ROOT":"FILESYSTEM ACCESS: SANDBOXED",110,360,2,g_fs_root?green:red);
  for(int i=0;i<9;i++){int n=scroll+i;if(n>=(int)results.count)break;Row&v=results.rows[n];int y=385+i*54;
    if(n==selected)rect(scene,95,y-8,1710,48,rgb(39,62,88));
    txt(scene,v.selected?"[X]":"[ ]",112,y,2,v.selected?yellow:white);
