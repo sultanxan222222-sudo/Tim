@@ -75,6 +75,13 @@ jobs:
           git clone https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git install-cleaner/ps4/tools/GoldHEN_Plugins_SDK
           git -C install-cleaner/ps4/tools/GoldHEN_Plugins_SDK checkout bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7
 
+      - name: Prepare GoldHEN SDK archive command
+        run: |
+          SDK_MAKEFILE="install-cleaner/ps4/tools/GoldHEN_Plugins_SDK/Makefile"
+          test -s "$SDK_MAKEFILE"
+          sed -i 's/$(AR) --format=bsd/$(AR)/' "$SDK_MAKEFILE"
+          grep -q '$(AR) rcs' "$SDK_MAKEFILE"
+
       - name: Build GoldHEN Plugin SDK static library
         run: |
           docker run --rm --user 0 \
@@ -84,8 +91,6 @@ jobs:
             bash -lc '
               set -euo pipefail
               cd install-cleaner/ps4/tools/GoldHEN_Plugins_SDK
-              # The OpenOrbis image has GNU ar but not llvm-ar; drop LLVM ar's format-only flag.
-              sed -i "s/\$(AR) --format=bsd/\$(AR)/" Makefile
               make AR=ar
               test -s libGoldHEN_Hook.a
               ls -lh libGoldHEN_Hook.a
