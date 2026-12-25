@@ -11,6 +11,14 @@ OVERLAY = ROOT / "orbiskit-overlay"
 for name in ("install_inventory.c", "install_inventory.h"):
     shutil.copy2(OVERLAY / name, SRC / name)
 
+# OpenOrbis exposes a larger userspace struct stat than the PS4 kernel layout.
+# Keep OrbisKit's verified offsets but reserve enough tail space for libc writes.
+kstat = SRC / "kstat.h"
+kstat_text = kstat.read_text(encoding="utf-8")
+if kstat_text.count("uint8_t    pad[16];") != 1:
+    raise SystemExit("Unexpected OrbisKit kstat.h layout; refusing an unsafe blind patch")
+kstat.write_text(kstat_text.replace("uint8_t    pad[16];", "uint8_t    pad[128];", 1), encoding="utf-8")
+
 main = SRC / "main.c"
 text = main.read_text(encoding="utf-8")
 
