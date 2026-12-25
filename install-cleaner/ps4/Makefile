@@ -10,12 +10,13 @@ PLATFORM    := ../../native/ps4/platform
 INTDIR      := build
 PKGTOOLS    := $(TOOLCHAIN)/bin/linux
 RUNTIME_MODULES := sce_module/libc.prx sce_module/libSceFios2.prx
+GOLDHEN_SDK := tools/GoldHEN_Plugins_SDK
 ABOUT_ASSET := sce_sys/about/right.sprx
 
-CFLAGS      := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -c -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include
-CXXFLAGS    := $(CFLAGS) -isystem $(TOOLCHAIN)/include/c++/v1 -I$(PLATFORM) -I../src
-LIBS        := -lc -lkernel -lc++ -lSceVideoOut -lScePad -lSceUserService
-LDFLAGS     := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib $(LIBS) $(TOOLCHAIN)/lib/crt1.o
+CFLAGS      := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -c -DIC_USE_ORBIS_KSTAT -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include
+CXXFLAGS    := $(CFLAGS) -DIC_USE_GOLDHEN -isystem $(TOOLCHAIN)/include/c++/v1 -I$(PLATFORM) -I../src -I$(GOLDHEN_SDK)/include
+LIBS        := -lGoldHEN_Hook -lc -lkernel -lc++ -lSceVideoOut -lScePad -lSceUserService -lSceSysmodule
+LDFLAGS     := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib -L$(GOLDHEN_SDK) $(LIBS) $(TOOLCHAIN)/lib/crt1.o
 OBJS        := $(INTDIR)/main.o $(INTDIR)/graphics.o $(INTDIR)/scanner.o
 
 .PHONY: all clean verify-pkg
@@ -24,18 +25,19 @@ all: $(CONTENT_ID).pkg verify-pkg
 $(INTDIR):
 	mkdir -p $@
 
-$(INTDIR)/main.o: main.cpp ../src/scanner.h $(PLATFORM)/graphics.h | $(INTDIR)
+$(INTDIR)/main.o: main.cpp ../src/scanner.h $(PLATFORM)/graphics.h $(GOLDHEN_SDK)/include/GoldHEN.h | $(INTDIR)
 	$(CCX) $(CXXFLAGS) -o $@ $<
 
 $(INTDIR)/graphics.o: $(PLATFORM)/graphics.cpp $(PLATFORM)/graphics.h | $(INTDIR)
 	$(CCX) $(CXXFLAGS) -o $@ $<
 
-$(INTDIR)/scanner.o: ../src/scanner.c ../src/scanner.h | $(INTDIR)
+$(INTDIR)/scanner.o: ../src/scanner.c ../src/scanner.h ../src/kstat.h | $(INTDIR)
 	$(CC) $(CFLAGS) -I../src -o $@ $<
 
 # The console must receive the FSELF eboot.bin, never the intermediate ELF/OELF.
-eboot.bin: $(OBJS)
+eboot.bin: $(OBJS) $(GOLDHEN_SDK)/libGoldHEN_Hook.a
 	$(LD) $(OBJS) -o $(INTDIR)/install-cleaner.elf $(LDFLAGS)
+	test -s $(GOLDHEN_SDK)/libGoldHEN_Hook.a
 	test -s $(INTDIR)/install-cleaner.elf
 	./tools/create-fself -in=$(INTDIR)/install-cleaner.elf -out=$(INTDIR)/install-cleaner.oelf --eboot "eboot.bin" --paid 0x3800000000000011
 	test -s $(INTDIR)/install-cleaner.oelf
