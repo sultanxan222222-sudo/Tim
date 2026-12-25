@@ -11,6 +11,13 @@
 // Single translation-unit definition for the shared logger stream.
 std::stringstream debugLogStream;
 
+Scene2D::~Scene2D()
+{
+	// The diagnostic application exits immediately after the scene loop.
+	// Keep teardown intentionally empty until all partially initialized
+	// video resources can be released safely on every failure path.
+}
+
 Scene2D::Scene2D(int w, int h, int pixelDepth)
 {
 	this->width = w;
