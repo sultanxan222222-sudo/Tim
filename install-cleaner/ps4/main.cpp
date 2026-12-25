@@ -29,6 +29,8 @@ static void txt(Scene2D*s,const char*t,int x,int y,int scale,Color color){
 static const int MAX_ROWS=32;
 struct Row { char path[IC_SCAN_PATH_MAX]; char title_id[16]; uint64_t size; uint64_t previous_size; unsigned stable_scans; bool growing; bool selected; bool pkg_file; };
 struct Results { Row rows[MAX_ROWS]; size_t count; size_t total; uint64_t bytes; };
+struct RootInfo { int rc; size_t seen; };
+static RootInfo g_roots[2];
 static bool has_id(const char*p,char*out){
  const char*start=0; for(const char*q=p;*q;q++){if((memcmp(q,"CUSA",4)==0||memcmp(q,"PPSA",4)==0)){bool ok=true;for(int i=4;i<9;i++)if(q[i]<'0'||q[i]>'9')ok=false;if(ok){start=q;break;}}}
  if(!start){strcpy(out,"UNKNOWN");return false;}memcpy(out,start,9);out[9]=0;return true;
@@ -47,7 +49,12 @@ static bool is_installed(const char*id){
 static void scan(Results*r){
  Results fresh;memset(&fresh,0,sizeof(fresh));
  const char*roots[]={"/user/temp","/user/app_tmp"};
- for(size_t i=0;i<2;i++)if(exists_dir(roots[i])){size_t seen=0;(void)ic_scan_tree(roots[i],3,collect,&fresh,&seen);}
+ memset(g_roots,0,sizeof(g_roots));
+ for(size_t i=0;i<2;i++){
+   size_t seen=0;
+   g_roots[i].rc=ic_scan_tree(roots[i],8,collect,&fresh,&seen);
+   g_roots[i].seen=seen;
+ }
  for(size_t i=0;i<fresh.count;i++){
    for(size_t j=0;j<r->count;j++)if(strcmp(fresh.rows[i].path,r->rows[j].path)==0){
      fresh.rows[i].previous_size=r->rows[j].size;
@@ -136,7 +143,11 @@ int main(){
  size_t markedCount=0;for(size_t k=0;k<results.count;k++)if(results.rows[k].selected)markedCount++;
  char summary[100];snprintf(summary,sizeof(summary),"OBJECTS %llu  SIZE %llu MB  SELECTED %llu",(unsigned long long)results.total,(unsigned long long)(results.bytes/1048576),(unsigned long long)markedCount);
  txt(scene,summary,110,290,2,white);
- txt(scene,"MARK WITH SQUARE - TITLE ID / SIZE / STATUS",110,335,2,muted);
+ char rootLine[96];
+ snprintf(rootLine,sizeof(rootLine),"TEMP ROOT: %s  ENTRIES %llu",g_roots[0].rc==0?"OK":"ERROR", (unsigned long long)g_roots[0].seen);
+ txt(scene,rootLine,110,330,2,g_roots[0].rc==0?green:red);
+ snprintf(rootLine,sizeof(rootLine),"APP_TMP ROOT: %s  ENTRIES %llu",g_roots[1].rc==0?"OK":"ERROR", (unsigned long long)g_roots[1].seen);
+ txt(scene,rootLine,690,330,2,g_roots[1].rc==0?green:red);
  for(int i=0;i<9;i++){int n=scroll+i;if(n>=(int)results.count)break;Row&v=results.rows[n];int y=385+i*54;
    if(n==selected)rect(scene,95,y-8,1710,48,rgb(39,62,88));
    txt(scene,v.selected?"[X]":"[ ]",112,y,2,v.selected?yellow:white);
