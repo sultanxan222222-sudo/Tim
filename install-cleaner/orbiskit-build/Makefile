@@ -6,8 +6,8 @@ TOOLS       := $(TOOLCHAIN)/bin/linux
 BUILD       := build
 TITLE       := PS4 Install Cleaner
 VERSION     := 01.00
-TITLE_ID    := ICLE00001
-CONTENT_ID  := IV0000-ICLE00001_00-INSTALLCLEANER01
+TITLE_ID    := ICLE00002
+CONTENT_ID  := IV0000-ICLE00002_00-INSTALLCLEANER02
 PKG         := $(CONTENT_ID).pkg
 
 CC          := clang
