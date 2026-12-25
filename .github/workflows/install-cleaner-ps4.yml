@@ -8,36 +8,80 @@ on:
       - "native/ps4/scripts/make_icon.py"
       - ".github/workflows/install-cleaner-ps4.yml"
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+
+      - name: Set up Go for OpenOrbis FSELF helper
+        uses: actions/setup-go@v5
         with:
           go-version: "1.23"
-      - name: Build OpenOrbis helper tools
+
+      - name: Build create-fself helper
         run: |
           git clone --depth 1 https://github.com/OpenOrbis/create-fself.git /tmp/create-fself
           mkdir -p install-cleaner/ps4/tools
           cd /tmp/create-fself/cmd/create-fself
           go build -modfile=go-linux.mod -o "$GITHUB_WORKSPACE/install-cleaner/ps4/tools/create-fself" .
-      - name: Build create-gp4 helper
-        run: |
-          git clone --depth 1 https://github.com/OpenOrbis/create-gp4.git /tmp/create-gp4
-          mkdir -p install-cleaner/ps4/tools
-          cd /tmp/create-gp4/cmd/create-gp4
-          go build -o "$GITHUB_WORKSPACE/install-cleaner/ps4/tools/create-gp4" .
-      - name: Generate icon
+
+      - name: Generate application icon
         run: python3 native/ps4/scripts/make_icon.py install-cleaner/ps4/sce_sys/icon0.png
-      - name: Build PKG with OpenOrbis
+
+      - name: Generate explicit GP4 manifest
         run: |
-          docker run --rm --user 0 -v "$PWD:/workspace" -w /workspace openorbisofficial/toolchain:latest bash -lc 'cd install-cleaner/ps4 && make clean all'
-      - name: Verify package
-        run: test -s install-cleaner/ps4/IV0000-ICLE00001_00-INSTALLCLEANER01.pkg
+          docker run --rm --user 0 \
+            -v "$PWD:/workspace" \
+            -w /workspace \
+            openorbisofficial/toolchain:latest \
+            bash -lc 'cd install-cleaner/ps4 && make clean pkg.gp4'
+
+      - name: Validate GP4 XML and required entries
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          p = Path("install-cleaner/ps4/pkg.gp4")
+          root = ET.parse(p).getroot()
+          assert root.tag == "psproject"
+          volume = root.find("volume")
+          assert volume is not None
+          package = volume.find("package")
+          assert package is not None
+          assert package.attrib.get("content_id") == "IV0000-ICLE00001_00-INSTALLCLEANER01"
+          files = root.find("files")
+          assert files is not None
+          entries = {node.attrib.get("targ_path") for node in files.findall("file")}
+          assert entries == {"eboot.bin", "sce_sys/param.sfo", "sce_sys/icon0.png"}, entries
+          rootdir = root.find("rootdir")
+          assert rootdir is not None and rootdir.find("dir[@targ_name='sce_sys']") is not None
+          print("GP4 manifest XML: PASS")
+          PY
+
+      - name: Build PKG with OpenOrbis using explicit manifest
+        run: |
+          docker run --rm --user 0 \
+            -v "$PWD:/workspace" \
+            -w /workspace \
+            openorbisofficial/toolchain:latest \
+            bash -lc 'cd install-cleaner/ps4 && make all'
+
+      - name: Verify package output
+        run: |
+          PKG="install-cleaner/ps4/IV0000-ICLE00001_00-INSTALLCLEANER01.pkg"
+          test -s "$PKG"
+          test "$(wc -c < "$PKG")" -gt 1000000
+          test -s install-cleaner/ps4/eboot.bin
+          ! cmp -s install-cleaner/ps4/build/install-cleaner.elf install-cleaner/ps4/eboot.bin
+          ! cmp -s install-cleaner/ps4/build/install-cleaner.oelf install-cleaner/ps4/eboot.bin
+          sha256sum "$PKG"
+
       - uses: actions/upload-artifact@v4
         with:
           name: PS4-Install-Cleaner-diagnostic-PKG
