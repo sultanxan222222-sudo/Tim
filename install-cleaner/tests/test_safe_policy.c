@@ -9,7 +9,8 @@ int main(void) {
                          IC_EVIDENCE_OWNED_BY_TXN;
 
     assert(ic_path_is_temporary_root("/user/temp/job-123"));
-    assert(ic_path_is_temporary_root("/user/app_tmp/cache-x"));
+    assert(ic_path_is_temporary_root("/app_tmp/cache-x"));
+    assert(!ic_path_is_temporary_root("/user/app_tmp/cache-x"));
     assert(!ic_path_is_temporary_root("/user/download/CUSA00001"));
     assert(!ic_path_is_temporary_root("/user/temp/../home"));
 
