@@ -34,8 +34,8 @@ replace_once('static int lo_view;           /* leftover-package list open (Tools
 replace_once('case TOOL_LEFTOVERS:     return "Find leftovers (installed .pkg files)";',
              'case TOOL_LEFTOVERS:     return "Legacy PKG cleanup (disabled)";\n    case TOOL_INSTALL_INVENTORY: return "Installation inventory (read-only)";',
              "tool name")
-replace_once('case TOOL_LEFTOVERS:     return "Finds .pkg files in /data and on USB whose game, update or DLC is already installed."; ',
-             'case TOOL_LEFTOVERS:     return "Disabled: PKG files are protected by Install Cleaner.";\n    case TOOL_INSTALL_INVENTORY: return "Read-only inventory of /user/temp, /app_tmp and BGFT task records. Shows real paths, types, exact sizes and errors. No files are deleted."; ',
+replace_once('case TOOL_LEFTOVERS:     return "Finds .pkg files in /data and on USB whose game, update or DLC is already installed.";',
+             'case TOOL_LEFTOVERS:     return "Disabled: PKG files are protected by Install Cleaner.";\n    case TOOL_INSTALL_INVENTORY: return "Read-only inventory of /user/temp, /app_tmp and BGFT task records. Shows real paths, types, exact sizes and errors. No files are deleted.";',
              "tool description")
 replace_once('''    case TOOL_LEFTOVERS:
         tab = TAB_TOOLS;
