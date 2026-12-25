@@ -1,0 +1,139 @@
+name: Build OrbisKit-derived PS4 Install Cleaner
+
+on:
+  push:
+    branches: [ps4-install-cleaner-orbiskit-migration]
+    paths:
+      - "install-cleaner/**"
+      - "native/ps4/scripts/make_icon.py"
+      - ".github/workflows/install-cleaner-orbiskit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Verify pinned OrbisKit baseline
+        run: |
+          test "$(git -C install-cleaner/vendor/OrbisKit rev-parse HEAD)" = "19e59033800cc6e1d77094ad49822baf0cca04f2"
+          echo "OrbisKit baseline pinned and checked out."
+
+      - name: Set up Go for OpenOrbis FSELF helper
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Build create-fself helper
+        run: |
+          git clone --depth 1 https://github.com/OpenOrbis/create-fself.git /tmp/create-fself
+          mkdir -p install-cleaner/ps4/tools
+          cd /tmp/create-fself/cmd/create-fself
+          go build -modfile=go-linux.mod -o "$GITHUB_WORKSPACE/install-cleaner/ps4/tools/create-fself" .
+
+      - name: Generate cleaner icon
+        run: |
+          mkdir -p install-cleaner/orbiskit-build/sce_sys/about
+          python3 native/ps4/scripts/make_icon.py install-cleaner/orbiskit-build/sce_sys/icon0.png
+
+      - name: Stage right.sprx
+        run: |
+          mkdir -p install-cleaner/ps4/sce_sys/about
+          curl -fsSL \
+            "https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/0a1aaf9dd4a92695538bdeb09fb056d06dd11725/samples/piglet/sce_sys/about/right.sprx" \
+            -o install-cleaner/ps4/sce_sys/about/right.sprx
+          test -s install-cleaner/ps4/sce_sys/about/right.sprx
+
+      - name: Fetch pinned GoldHEN Plugin SDK
+        run: |
+          git clone https://github.com/GoldHEN/GoldHEN_Plugins_SDK.git install-cleaner/ps4/tools/GoldHEN_Plugins_SDK
+          git -C install-cleaner/ps4/tools/GoldHEN_Plugins_SDK checkout bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7
+          SDK_MAKEFILE="install-cleaner/ps4/tools/GoldHEN_Plugins_SDK/Makefile"
+          sed -i 's/$(AR) --format=bsd/$(AR)/' "$SDK_MAKEFILE"
+          grep -q '$(AR) rcs' "$SDK_MAKEFILE"
+
+      - name: Build GoldHEN SDK
+        run: |
+          docker run --rm --user 0 -v "$PWD:/workspace" -w /workspace \
+            openorbisofficial/toolchain:latest bash -lc '
+              set -euo pipefail
+              cd install-cleaner/ps4/tools/GoldHEN_Plugins_SDK
+              make AR=ar
+              test -s libGoldHEN_Hook.a
+            '
+
+      - name: Apply Install Cleaner overlay
+        run: |
+          python3 install-cleaner/orbiskit-overlay/apply_overlay.py
+          test -s install-cleaner/vendor/OrbisKit/src/install_inventory.c
+          grep -q "PS4 Install Cleaner" install-cleaner/vendor/OrbisKit/src/main.c
+
+      - name: Build and validate PS4 PKG
+        run: |
+          docker run --rm --user 0 -v "$PWD:/workspace" -w /workspace \
+            openorbisofficial/toolchain:latest bash -lc '
+              set -euo pipefail
+              cd install-cleaner/orbiskit-build
+              TOOLCHAIN="${OO_PS4_TOOLCHAIN:-}"
+              test -n "$TOOLCHAIN"
+              test -f "$TOOLCHAIN/link.x"
+              mkdir -p sce_module sce_sys/about
+              cp ../ps4/sce_sys/about/right.sprx sce_sys/about/right.sprx
+              MODULE_DIR="$TOOLCHAIN/bin/data/modules"
+              if [ ! -s "$MODULE_DIR/libc.prx" ] || [ ! -s "$MODULE_DIR/libSceFios2.prx" ]; then
+                MODULE_PATH="$(find "$TOOLCHAIN" -type f -name libc.prx -print -quit)"
+                test -n "$MODULE_PATH"
+                MODULE_DIR="$(dirname "$MODULE_PATH")"
+              fi
+              cp "$MODULE_DIR/libc.prx" sce_module/libc.prx
+              cp "$MODULE_DIR/libSceFios2.prx" sce_module/libSceFios2.prx
+              make -f Makefile clean all
+              test -s "IV0000-ICLE00001_00-INSTALLCLEANER01.pkg"
+              test -s eboot.bin
+              test -s sce_sys/param.sfo
+              test -s sce_sys/icon0.png
+              test -s sce_sys/about/right.sprx
+              test -s sce_module/libc.prx
+              test -s sce_module/libSceFios2.prx
+              sha256sum "IV0000-ICLE00001_00-INSTALLCLEANER01.pkg"
+            '
+
+      - name: Validate package manifest and contents
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          root = ET.parse("install-cleaner/orbiskit-build/pkg.gp4").getroot()
+          assert root.tag == "psproject"
+          volume = root.find("volume")
+          assert volume is not None
+          package = volume.find("package")
+          assert package is not None
+          assert package.attrib.get("content_id") == "IV0000-ICLE00001_00-INSTALLCLEANER01"
+          files = root.find("files")
+          assert files is not None
+          expected = {
+              "eboot.bin", "sce_sys/param.sfo", "sce_sys/icon0.png",
+              "sce_sys/about/right.sprx", "sce_module/libc.prx",
+              "sce_module/libSceFios2.prx",
+          }
+          actual = {node.attrib.get("targ_path") for node in files.findall("file")}
+          assert actual == expected, (actual, expected)
+          for rel in expected:
+              assert (Path("install-cleaner/orbiskit-build") / rel).is_file()
+          print("GP4 manifest and all six package assets: PASS")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PS4-Install-Cleaner-OrbisKit-base
+          path: install-cleaner/orbiskit-build/IV0000-ICLE00001_00-INSTALLCLEANER01.pkg
+          if-no-files-found: error
+          retention-days: 14
