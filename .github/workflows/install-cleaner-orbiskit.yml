@@ -95,7 +95,7 @@ jobs:
               cp "$MODULE_DIR/libc.prx" sce_module/libc.prx
               cp "$MODULE_DIR/libSceFios2.prx" sce_module/libSceFios2.prx
               make -f Makefile clean all
-              test -s "IV0000-ICLE00001_00-INSTALLCLEANER01.pkg"
+              test -s "IV0000-ICLE00002_00-INSTALLCLEANER02.pkg"
               test -s eboot.bin
               test -s sce_sys/param.sfo
               test -s sce_sys/icon0.png
@@ -104,7 +104,7 @@ jobs:
               test -s sce_module/libSceFios2.prx
               test -s LICENSE
               test -s THIRD_PARTY_NOTICES.md
-              sha256sum "IV0000-ICLE00001_00-INSTALLCLEANER01.pkg"
+              sha256sum "IV0000-ICLE00002_00-INSTALLCLEANER02.pkg"
             '
 
       - name: Validate package manifest and contents
@@ -118,7 +118,7 @@ jobs:
           assert volume is not None
           package = volume.find("package")
           assert package is not None
-          assert package.attrib.get("content_id") == "IV0000-ICLE00001_00-INSTALLCLEANER01"
+          assert package.attrib.get("content_id") == "IV0000-ICLE00002_00-INSTALLCLEANER02"
           files = root.find("files")
           assert files is not None
           expected = {
@@ -136,6 +136,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: PS4-Install-Cleaner-OrbisKit-base
-          path: install-cleaner/orbiskit-build/IV0000-ICLE00001_00-INSTALLCLEANER01.pkg
+          path: install-cleaner/orbiskit-build/IV0000-ICLE00002_00-INSTALLCLEANER02.pkg
           if-no-files-found: error
           retention-days: 14
