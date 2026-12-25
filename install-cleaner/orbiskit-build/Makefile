@@ -16,8 +16,7 @@ CFLAGS      := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -Wall 
                -isysroot $(TOOLCHAIN) -isystem $(TOOLCHAIN)/include \
                -I$(UPSTREAM)/src -I$(UPSTREAM)/src/ext/helix-aac \
                -I$(GOLDHEN_SDK)/include -DUSE_GOLDHEN \
-               -DAPP_VERSION=\\\"1.00\\\"
-LIBS        := -L$(TOOLCHAIN)/lib -L$(GOLDHEN_SDK) \
+               -DAPP_VERSION=\\"1.00\\"\nLIBS        := -L$(TOOLCHAIN)/lib -L$(GOLDHEN_SDK) \
                -lGoldHEN_Hook -lc -lm -lkernel -lSceVideoOut \
                -lSceUserService -lScePad -lSceNet -lSceNetCtl \
                -lSceSystemService -lSceAudioOut -lSceAvPlayer \
