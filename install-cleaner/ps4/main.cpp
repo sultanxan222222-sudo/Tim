@@ -144,9 +144,9 @@ int main(){
  char summary[100];snprintf(summary,sizeof(summary),"OBJECTS %llu  SIZE %llu MB  SELECTED %llu",(unsigned long long)results.total,(unsigned long long)(results.bytes/1048576),(unsigned long long)markedCount);
  txt(scene,summary,110,290,2,white);
  char rootLine[96];
- snprintf(rootLine,sizeof(rootLine),"TEMP ROOT: %s  ENTRIES %llu",g_roots[0].rc==0?"OK":"ERROR", (unsigned long long)g_roots[0].seen);
+ snprintf(rootLine,sizeof(rootLine),"TEMP ROOT: %s %d  ENTRIES %llu",g_roots[0].rc==0?"OK":"ERR",g_roots[0].rc,(unsigned long long)g_roots[0].seen);
  txt(scene,rootLine,110,330,2,g_roots[0].rc==0?green:red);
- snprintf(rootLine,sizeof(rootLine),"APP_TMP ROOT: %s  ENTRIES %llu",g_roots[1].rc==0?"OK":"ERROR", (unsigned long long)g_roots[1].seen);
+ snprintf(rootLine,sizeof(rootLine),"APP_TMP ROOT: %s %d  ENTRIES %llu",g_roots[1].rc==0?"OK":"ERR",g_roots[1].rc,(unsigned long long)g_roots[1].seen);
  txt(scene,rootLine,690,330,2,g_roots[1].rc==0?green:red);
  for(int i=0;i<9;i++){int n=scroll+i;if(n>=(int)results.count)break;Row&v=results.rows[n];int y=385+i*54;
    if(n==selected)rect(scene,95,y-8,1710,48,rgb(39,62,88));
