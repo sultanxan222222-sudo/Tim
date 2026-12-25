@@ -39,8 +39,10 @@ struct ic_stat {
     uint32_t st_gen;
     int32_t st_lspare;
     struct ic_timespec st_birthtim;
-    uint8_t pad[16];
+    uint8_t pad[128];
 };
+
+typedef struct ic_stat ic_stat;
 
 _Static_assert(offsetof(struct ic_stat, st_mode) == 8, "PS4 stat mode offset");
 _Static_assert(offsetof(struct ic_stat, st_mtim) == 40, "PS4 stat mtime offset");
