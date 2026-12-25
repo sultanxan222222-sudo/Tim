@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <orbis/Pad.h>
+#include <orbis/UserService.h>
 #include "graphics.h"
 #include "../src/scanner.h"
 
@@ -64,11 +65,58 @@ static void button(Scene2D*s,int x,int y,int w,const char*label,bool active,Colo
  txt(s,label,x+24,y+22,3,active?white:rgb(150,170,195));
 }
 int main(){
- setvbuf(stdout,NULL,_IONBF,0);scePadInit();int pad=scePadOpen(0,ORBIS_PAD_PORT_TYPE_STANDARD,0,NULL);
- Scene2D*scene=new Scene2D(1920,1080,4);if(!scene->Init(0x1200000,2))return 1;scene->SetActiveFrameBuffer(0);
- Results results;memset(&results,0,sizeof(results));scan(&results);int frame=0,previous=0,selected=0,focus=0,scroll=0;char status[112]="SEARCH TO BUILD INVENTORY";
+ setvbuf(stdout,NULL,_IONBF,0);
+
+ // OpenOrbis requires the active PS4 user ID; user ID 0 is not a valid
+ // substitute on all consoles. Initialize UserService before ScePad.
+ int userId=-1;
+ int userServiceReady=0;
+ int padReady=0;
+ int pad=-1;
+ OrbisUserServiceInitializeParams userParams;
+ memset(&userParams,0,sizeof(userParams));
+ userParams.priority=ORBIS_KERNEL_PRIO_FIFO_LOWEST;
+ int userServiceRc=sceUserServiceInitialize(&userParams);
+ if(userServiceRc==0){
+   userServiceReady=1;
+   (void)sceUserServiceGetInitialUser(&userId);
+ }
+ int padInitRc=scePadInit();
+ if(padInitRc==0)padReady=1;
+ int padOpenRc=-1;
+ if(padReady && userId>=0){
+   pad=scePadOpen(userId,ORBIS_PAD_PORT_TYPE_STANDARD,0,NULL);
+   padOpenRc=pad;
+   // If another PS4 component already owns the pad handle, reuse its handle.
+   if((uint32_t)pad==0x80920004u)pad=scePadGetHandle(userId,ORBIS_PAD_PORT_TYPE_STANDARD,0);
+ }
+
+ Scene2D*scene=new Scene2D(1920,1080,4);if(!scene->Init(0x1200000,2)){
+   if(pad>=0)scePadClose(pad);
+   if(userServiceReady)sceUserServiceTerminate();
+   delete scene;
+   return 1;
+ }scene->SetActiveFrameBuffer(0);
+ Results results;memset(&results,0,sizeof(results));scan(&results);
+ int frame=0,previous=0,selected=0,focus=0,scroll=0;
+ char status[112]="SEARCH TO BUILD INVENTORY";
+ if(pad<0)snprintf(status,sizeof(status),"PAD WAITING - USER %d OPEN %08X",(int)userId,(unsigned)padOpenRc);
  const Color white=rgb(235,242,255),muted=rgb(135,157,183),cyan=rgb(50,220,220),red=rgb(240,110,95),green=rgb(105,220,145),yellow=rgb(240,195,90);
- for(;;){OrbisPadData state;memset(&state,0,sizeof(state));if(pad>=0)scePadReadState(pad,&state);int b=(int)state.buttons;
+ for(;;){
+   // Retry controller discovery periodically, as recommended by the
+   // OpenOrbis hardware controller diagnostic sample.
+   if(pad<0 && padReady && (frame%60)==0){
+     if(userId<0 && userServiceReady)(void)sceUserServiceGetInitialUser(&userId);
+     if(userId>=0){
+       pad=scePadOpen(userId,ORBIS_PAD_PORT_TYPE_STANDARD,0,NULL);
+       if((uint32_t)pad==0x80920004u)pad=scePadGetHandle(userId,ORBIS_PAD_PORT_TYPE_STANDARD,0);
+     }
+   }
+   OrbisPadData state;memset(&state,0,sizeof(state));
+   int readRc=(pad>=0)?scePadReadState(pad,&state):-1;
+   bool inputReady=(readRc>=0 && state.connected!=0);
+   int b=inputReady?(int)state.buttons:0;
+   if(!inputReady)previous=0;
  if((b&ORBIS_PAD_BUTTON_LEFT)&&!(previous&ORBIS_PAD_BUTTON_LEFT))focus=0;
  if((b&ORBIS_PAD_BUTTON_RIGHT)&&!(previous&ORBIS_PAD_BUTTON_RIGHT))focus=1;
  if((b&ORBIS_PAD_BUTTON_UP)&&!(previous&ORBIS_PAD_BUTTON_UP)){if(focus==1)focus=0;else if(selected>0){selected--;if(selected<scroll)scroll=selected;}}
@@ -102,5 +150,7 @@ int main(){
  txt(scene,"CLEAN IS SAFETY-LOCKED UNTIL TRANSACTION OWNERSHIP IS VERIFIED",110,965,2,red);
  scene->SubmitFlip(frame);scene->FrameWait(frame);scene->FrameBufferSwap();++frame;
  }
- if(pad>=0)scePadClose(pad);delete scene;return 0;
+ if(pad>=0)scePadClose(pad);
+ if(userServiceReady)sceUserServiceTerminate();
+ delete scene;return 0;
 }
