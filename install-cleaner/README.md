@@ -39,7 +39,7 @@
 
 ### PS4 loader compatibility
 
-Новый пакетный профиль дополняет приложение OpenOrbis runtime-заглушками `libc.prx` и `libSceFios2.prx` в `sce_module/`, а также `sce_sys/about/right.sprx`. Эти файлы берутся из установленного OpenOrbis SDK во время CI-сборки. GP4-манифест явно объявляет все эти файлы и каталоги. После `pkg_build` выполняются `PkgTool.Core pkg_validate --verbose` и `pkg_listentries`; простой факт существования PKG или его размера не считается достаточной проверкой.
+Новый пакетный профиль дополняет приложение OpenOrbis runtime-заглушками `libc.prx` и `libSceFios2.prx` в `sce_module/`, а также `sce_sys/about/right.sprx`. Модули берутся из установленного OpenOrbis SDK; `right.sprx` скачивается из зафиксированного commit OpenOrbis Toolchain, если SDK Docker-образ не содержит папку `samples`. GP4-манифест явно объявляет все эти файлы и каталоги. После `pkg_build` выполняются `PkgTool.Core pkg_validate --verbose` и `pkg_listentries`; простой факт существования PKG или его размера не считается достаточной проверкой.
 
 Сборка запускается workflow `.github/workflows/install-cleaner-ps4.yml`; реальный запуск на PS4 Pro 13.02 должен быть подтверждён отдельно. В текущем интерфейсе текст пока латинский из-за отсутствия подключённого кириллического шрифта — русификация UI остаётся отдельной задачей.
 
